@@ -16,3 +16,7 @@ __pycache__/
 # Logs & temporary data
 *.log
 scratch/
+
+# Local IDE / Netlify state
+.netlify/
+**/.history/
