@@ -97,9 +97,8 @@
   <script src="../projects/11-tds-water-quality-monitor/js/simulation.js"></script>
   <script src="../projects/11-tds-water-quality-monitor/js/hardware.js"></script>
 
-  <script src="../projects/12-vibration-tilt-monitor/config/config.js"></script>
-  <script src="../projects/12-vibration-tilt-monitor/js/simulation.js"></script>
-  <script src="../projects/12-vibration-tilt-monitor/js/hardware.js"></script>
+  <script src="../projects/12-digital-notice-board/config/config.js"></script>
+  <script src="../projects/12-digital-notice-board/js/simulation.js"></script>
 
   <!-- Load Category B (13-24) Simulations -->
   <script src="../projects/13-automatic-plant-watering/js/simulation.js"></script>
@@ -120,7 +119,9 @@
   <script src="../projects/26-rfid-attendance-system/js/simulation.js"></script>
   <script src="../projects/27-rfid-door-access/js/simulation.js"></script>
   <script src="../projects/28-smart-dustbin/js/simulation.js"></script>
-  <script src="../projects/29-fire-smoke-alert/js/simulation.js"></script>
+  <script src="../projects/29-water-flow-meter/config/config.js"></script>
+  <script src="../projects/29-water-flow-meter/js/simulation.js"></script>
+  <script src="../projects/29-water-flow-meter/js/hardware.js"></script>
   <script src="../projects/30-intrusion-detection-alarm/js/simulation.js"></script>
   <script src="../projects/31-visitor-counter/js/simulation.js"></script>
   <script src="../projects/32-smart-energy-meter/js/simulation.js"></script>
@@ -298,17 +299,14 @@
       runAssertion(s8, '800 PPM classifies as Non-potable', step07Cont.readings.waterTier.includes('Non-potable') || step07Cont.readings.waterTier.includes('Poor'));
 
       // ==========================================
-      // SECTION 9: Project 08 (Vibration & Tilt Monitor)
+      // SECTION 9: Project 12 (Digital Notice Board)
       // ==========================================
-      const s9 = createSection('9. Project 08: Vibration & Tilt Monitor');
-      const sim08 = new VibrationTiltSimulation(window.VibrationTiltConfig);
-      sim08.setScenario('flat');
-      sim08.setManualOrientation(0, 0);
-      const step08Flat = sim08.generateStep('flat', 1);
-      runAssertion(s9, 'Flat orientation records 0 pitch/roll and Stationary state', step08Flat.readings.motionState === 'Stationary' && Math.abs(step08Flat.readings.pitchDeg) < 2.0);
-      sim08.setScenario('shock');
-      const step08Shock = sim08.generateStep('shock', 2);
-      runAssertion(s9, 'Shock scenario records G-Force above shock threshold', step08Shock.readings.totalG >= window.VibrationTiltConfig.thresholds.shockThresholdG);
+      const s9 = createSection('9. Project 12: Digital Notice Board');
+      runAssertion(s9, 'NoticeBoard12Sim initializes default message buffer', typeof NoticeBoard12Sim !== 'undefined' && typeof NoticeBoard12Sim.recalculateMetrics === 'function');
+      NoticeBoard12Sim.message = 'TECH IOT TEST';
+      NoticeBoard12Sim.align = 'center';
+      NoticeBoard12Sim.recalculateMetrics();
+      runAssertion(s9, 'NoticeBoard12Sim calculates pixel width accurately', NoticeBoard12Sim.textWidth > 0 && !NoticeBoard12Sim.isLongMessage);
 
       // ==========================================
       // SECTION 10: Hardware API & Isolation Architecture
@@ -344,7 +342,7 @@
       runAssertion(s11, 'Project 26: RFIDSim card database & reader initialized', typeof RFIDSim !== 'undefined' && typeof RFIDSim.scanCard === 'function');
       runAssertion(s11, 'Project 27: DoorSim solenoid & keypad unlock cycle ready', typeof DoorSim !== 'undefined' && typeof DoorSim.unlock === 'function');
       runAssertion(s11, 'Project 28: DustbinSim lid servo & ultrasonic fill depth', typeof DustbinSim !== 'undefined' && typeof DustbinSim.triggerProximity === 'function');
-      runAssertion(s11, 'Project 29: SmokeSim fire & gas ppm telemetry loop', typeof SmokeSim !== 'undefined' && typeof SmokeSim.setSmokePpm === 'function');
+      runAssertion(s11, 'Project 29: WaterFlow29Simulation K-factor calibration & scenario ready', typeof WaterFlow29Simulation === 'function' && (new WaterFlow29Simulation(window.WaterFlow29Config)).calibrationFactor > 0);
       runAssertion(s11, 'Project 30: IntrusionSim PIR motion & siren state machine', typeof IntrusionSim !== 'undefined' && typeof IntrusionSim.triggerMotion === 'function');
       runAssertion(s11, 'Project 31: VisitorSim dual break-beam bidirectional logic', typeof VisitorSim !== 'undefined' && typeof VisitorSim.triggerEntrance === 'function');
       runAssertion(s11, 'Project 32: EnergySim PZEM power calculation (V x I x PF)', typeof EnergySim !== 'undefined' && typeof EnergySim.setLoad === 'function');

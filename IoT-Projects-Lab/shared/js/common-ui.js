@@ -17,7 +17,7 @@ const CommonUI = {
     { id: '09', name: 'Water Level Monitor', sensor: 'HC-SR04 Ultrasonic', folder: '09-water-level-monitor', color: '#0284c7', icon: '💧' },
     { id: '10', name: 'Water Flow Meter', sensor: 'YF-S201 Hall Effect', folder: '10-water-flow-meter', color: '#0d9488', icon: '🌊' },
     { id: '11', name: 'TDS Water Quality Monitor', sensor: 'Analog TDS Sensor', folder: '11-tds-water-quality-monitor', color: '#0891b2', icon: '🧪' },
-    { id: '12', name: 'Vibration & Tilt Monitor', sensor: 'SW-420 & MPU-6050', folder: '12-vibration-tilt-monitor', color: '#7c3aed', icon: '📐' },
+    { id: '12', name: 'Digital Notice Board', sensor: 'SSD1306 128x64 OLED Display', folder: '12-digital-notice-board', color: '#7c3aed', icon: '📋' },
 
     // CATEGORY B — AUTOMATION & CONTROL (13–24)
     { id: '13', name: 'Automatic Plant Watering', sensor: 'Capacitive Soil + Relay Pump', folder: '13-automatic-plant-watering', color: '#059669', icon: '🪴' },
@@ -38,7 +38,7 @@ const CommonUI = {
     { id: '26', name: 'RFID Attendance System', sensor: 'MFRC522 RFID 13.56MHz', folder: '26-rfid-attendance-system', color: '#059669', icon: '🪪' },
     { id: '27', name: 'RFID Door Access', sensor: 'Keypad / RC522 + Solenoid Lock', folder: '27-rfid-door-access', color: '#4f46e5', icon: '🔐' },
     { id: '28', name: 'Smart Dustbin', sensor: 'Ultrasonic Fill + IR Proximity + Servo', folder: '28-smart-dustbin', color: '#0d9488', icon: '🗑️' },
-    { id: '29', name: 'Fire & Smoke Alert', sensor: 'MQ-2 Gas/Smoke + Flame Sensor', folder: '29-fire-smoke-alert', color: '#e11d48', icon: '🔥' },
+    { id: '29', name: 'Water Flow Meter', sensor: 'YF-S201 Hall-Effect Flow Sensor', folder: '29-water-flow-meter', color: '#0d9488', icon: '🌊' },
     { id: '30', name: 'Intrusion Detection Alarm', sensor: 'HC-SR501 PIR + Piezo Siren', folder: '30-intrusion-detection-alarm', color: '#ea580c', icon: '🚨' },
     { id: '31', name: 'Visitor Counter', sensor: 'Dual Break-Beam Sensors (A & B)', folder: '31-visitor-counter', color: '#7c3aed', icon: '👥' },
     { id: '32', name: 'Smart Energy Meter', sensor: 'PZEM-004T AC Power Monitor', folder: '32-smart-energy-meter', color: '#d97706', icon: '⚡' },

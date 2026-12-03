@@ -13,6 +13,108 @@ void IRAM_ATTR onFlowPulseInterrupt() {
 SensorManager sensorManager;
 static Servo g_radarServo;
 
+static bool readDHT22Raw(uint8_t pin, float& outTempC, float& outHumPct) {
+  uint8_t bits[5] = {0, 0, 0, 0, 0};
+  pinMode(pin, OUTPUT);
+  digitalWrite(pin, LOW);
+  delayMicroseconds(1100);
+  pinMode(pin, INPUT_PULLUP);
+  delayMicroseconds(40);
+
+  noInterrupts();
+  unsigned long t = micros();
+  while (digitalRead(pin) == HIGH) { if (micros() - t > 120) { interrupts(); return false; } }
+  t = micros();
+  while (digitalRead(pin) == LOW) { if (micros() - t > 120) { interrupts(); return false; } }
+  t = micros();
+  while (digitalRead(pin) == HIGH) { if (micros() - t > 120) { interrupts(); return false; } }
+
+  for (int i = 0; i < 40; i++) {
+    t = micros();
+    while (digitalRead(pin) == LOW) { if (micros() - t > 90) { interrupts(); return false; } }
+    unsigned long highStart = micros();
+    while (digitalRead(pin) == HIGH) { if (micros() - highStart > 120) { interrupts(); return false; } }
+    unsigned long pulseLen = micros() - highStart;
+    bits[i / 8] <<= 1;
+    if (pulseLen > 45) bits[i / 8] |= 1;
+  }
+  interrupts();
+
+  uint8_t sum = (uint8_t)(bits[0] + bits[1] + bits[2] + bits[3]);
+  if (sum != bits[4]) return false;
+
+  uint16_t rawH = ((uint16_t)bits[0] << 8) | bits[1];
+  uint16_t rawT = ((uint16_t)(bits[2] & 0x7F) << 8) | bits[3];
+  outHumPct = rawH * 0.1f;
+  outTempC = rawT * 0.1f;
+  if (bits[2] & 0x80) outTempC = -outTempC;
+  return (outHumPct >= 0.0f && outHumPct <= 100.0f && outTempC >= -40.0f && outTempC <= 80.0f);
+}
+
+static bool owHubReset(uint8_t pin) {
+  pinMode(pin, OUTPUT);
+  digitalWrite(pin, LOW);
+  delayMicroseconds(480);
+  noInterrupts();
+  pinMode(pin, INPUT_PULLUP);
+  delayMicroseconds(70);
+  bool presence = (digitalRead(pin) == LOW);
+  interrupts();
+  delayMicroseconds(410);
+  return presence;
+}
+
+static void owHubWriteByte(uint8_t pin, uint8_t v) {
+  for (uint8_t i = 0; i < 8; i++) {
+    noInterrupts();
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, LOW);
+    if (v & 1) {
+      delayMicroseconds(6);
+      pinMode(pin, INPUT_PULLUP);
+      interrupts();
+      delayMicroseconds(64);
+    } else {
+      delayMicroseconds(60);
+      pinMode(pin, INPUT_PULLUP);
+      interrupts();
+      delayMicroseconds(10);
+    }
+    v >>= 1;
+  }
+}
+
+static uint8_t owHubReadByte(uint8_t pin) {
+  uint8_t r = 0;
+  for (uint8_t i = 0; i < 8; i++) {
+    r >>= 1;
+    noInterrupts();
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, LOW);
+    delayMicroseconds(3);
+    pinMode(pin, INPUT_PULLUP);
+    delayMicroseconds(10);
+    if (digitalRead(pin) == HIGH) r |= 0x80;
+    interrupts();
+    delayMicroseconds(53);
+  }
+  return r;
+}
+
+static uint8_t owHubCrc8(const uint8_t* addr, uint8_t len) {
+  uint8_t crc = 0;
+  while (len--) {
+    uint8_t inbyte = *addr++;
+    for (uint8_t i = 8; i; i--) {
+      uint8_t mix = (crc ^ inbyte) & 0x01;
+      crc >>= 1;
+      if (mix) crc ^= 0x8C;
+      inbyte >>= 1;
+    }
+  }
+  return crc;
+}
+
 SensorManager::SensorManager()
   : _lastRadarMs(0),
     _lastAnalogMs(0),
@@ -27,7 +129,9 @@ SensorManager::SensorManager()
     _radarSweepEnabled(true),
     _lastFlowPulseCount(0),
     _ads1115Available(false),
-    _mpu6050Available(false)
+    _mpu6050Available(false),
+    _selectorAvailable(false),
+    _selectorPortState(0xFF)
 {
 }
 
@@ -50,8 +154,9 @@ void SensorManager::initPins() {
   digitalWrite(PIN_RADAR_TRIG, LOW);
   pinMode(PIN_RADAR_ECHO, INPUT);
 
-  pinMode(PIN_RAIN_DIGITAL, INPUT_PULLUP);
-  pinMode(PIN_VIB_SW420, INPUT);
+  // D8 is driven by the board's 74HC4051 selector.  Leave the ESP pin as a
+  // high-impedance input so the boot-safe pulldown and selected sensor own it.
+  pinMode(PIN_RAIN_DIGITAL, INPUT);
 
   pinMode(PIN_ONEWIRE_BUS, INPUT_PULLUP);
   pinMode(PIN_DHT_DATA, INPUT_PULLUP);
@@ -70,6 +175,42 @@ void SensorManager::initI2C() {
     _ads1115Available = false;
     Serial.println(F("[I2C] ADS1115 not detected at 0x48. Using internal ADC / fallback profile."));
   }
+
+  // PCF8574 P0..P2 select the shared D8 source; P3 selects ADS1115 AIN1
+  // between MQ-2 and rain analog. P4/P5 are reserved for status LEDs.
+  Wire.beginTransmission(SELECTOR_PCF8574_I2C_ADDR);
+  if (Wire.endTransmission() == 0) {
+    _selectorAvailable = true;
+    // Boot-safe defaults: D8=LEVEL (000), AIN1=MQ2 (0), LEDs off (1).
+    _selectorPortState = 0xF0;
+    writeSelectorPort();
+    Serial.println(F("[I2C] Found PCF8574 selector/LED expander at 0x20."));
+  } else {
+    _selectorAvailable = false;
+    Serial.println(F("[I2C] PCF8574 selector not detected at 0x20; shared inputs remain at boot-safe defaults."));
+  }
+}
+
+void SensorManager::writeSelectorPort() {
+  if (!_selectorAvailable) return;
+  Wire.beginTransmission(SELECTOR_PCF8574_I2C_ADDR);
+  Wire.write(_selectorPortState);
+  Wire.endTransmission();
+  delayMicroseconds(SELECTOR_SETTLE_US);
+}
+
+void SensorManager::selectD8Source(uint8_t channel) {
+  _selectorPortState = (_selectorPortState & 0xF8) | (channel & 0x07);
+  writeSelectorPort();
+}
+
+void SensorManager::selectAin1Source(uint8_t channel) {
+  if (channel == AIN1_SELECTOR_RAIN_CH) {
+    _selectorPortState |= (1u << 3);
+  } else {
+    _selectorPortState &= ~(1u << 3);
+  }
+  writeSelectorPort();
 }
 
 void SensorManager::initFlowInterrupt() {
@@ -188,26 +329,28 @@ void SensorManager::updateAnalogSensors() {
   telemetryManager.data.healthP07 = HEALTH_OK;
 
   // If ADS1115 is present, read high-precision 16-bit channels
-  int16_t adc0 = 0, adc1 = 0, adc2 = 0, adc3 = 0;
+  int16_t adc0 = 0, adcMq2 = 0, adcRain = 0, adc2 = 0, adc3 = 0;
   if (_ads1115Available) {
     adc0 = readADS1115(0); // MQ-135
-    adc1 = readADS1115(1); // MQ-2 / Rain
+    selectAin1Source(AIN1_SELECTOR_MQ2_CH);
+    adcMq2 = readADS1115(ADS_CH_MQ2);
+    selectAin1Source(AIN1_SELECTOR_RAIN_CH);
+    adcRain = readADS1115(ADS_CH_RAIN);
+    selectAin1Source(AIN1_SELECTOR_MQ2_CH);
     adc2 = readADS1115(2); // TDS
     adc3 = readADS1115(3); // Soil Moisture
-  } else {
-    // Fallback: use simulated electrical approximation from internal A0
-    adc0 = ldrRaw * 25;
-    adc1 = digitalRead(PIN_RAIN_DIGITAL) ? 2200 : 800;
-    adc2 = 1250;
-    adc3 = 1950;
   }
 
   // --- P05: MQ-135 Air Quality ---
   telemetryManager.data.mq135WarmupSec = warmupLeft;
-  if (warmupLeft > 0) {
+  if (!_ads1115Available) {
+    telemetryManager.data.healthP05 = HEALTH_DISCONNECTED;
+    telemetryManager.data.mq135Aqi = 0;
+    telemetryManager.data.mq135Co2Ppm = 0.0f;
+  } else if (warmupLeft > 0) {
     telemetryManager.data.healthP05 = HEALTH_WARMING_UP;
-    telemetryManager.data.mq135Aqi = 45;
-    telemetryManager.data.mq135Co2Ppm = 415.0f;
+    telemetryManager.data.mq135Aqi = 0;
+    telemetryManager.data.mq135Co2Ppm = 0.0f;
   } else {
     telemetryManager.data.healthP05 = HEALTH_OK;
     float vOut = (float)adc0 * (4.096f / 32768.0f);
@@ -220,50 +363,70 @@ void SensorManager::updateAnalogSensors() {
   }
 
   // --- P06: MQ-2 Flammable Gas ---
-  if (warmupLeft > 0) {
+  if (!_ads1115Available) {
+    telemetryManager.data.healthP06 = HEALTH_DISCONNECTED;
+    telemetryManager.data.mq2RawAdc = 0;
+    telemetryManager.data.mq2Ppm = 0.0f;
+    telemetryManager.data.mq2AlarmActive = false;
+  } else if (warmupLeft > 0) {
     telemetryManager.data.healthP06 = HEALTH_WARMING_UP;
-    telemetryManager.data.mq2Ppm = 50.0f;
+    telemetryManager.data.mq2Ppm = 0.0f;
     telemetryManager.data.mq2AlarmActive = false;
   } else {
     telemetryManager.data.healthP06 = HEALTH_OK;
-    telemetryManager.data.mq2RawAdc = adc1;
-    float vGas = (float)adc1 * (4.096f / 32768.0f);
+    telemetryManager.data.mq2RawAdc = adcMq2;
+    float vGas = (float)adcMq2 * (4.096f / 32768.0f);
     float ppm = constrain(vGas * 350.0f, 10.0f, 10000.0f);
     telemetryManager.data.mq2Ppm = ppm;
     telemetryManager.data.mq2AlarmActive = (ppm >= calibrationManager.cal.mq2ThresholdPpm);
   }
 
   // --- P02: Rainwatch AI ---
+  selectD8Source(D8_SELECTOR_RAIN_CH);
   bool rainDig = (digitalRead(PIN_RAIN_DIGITAL) == LOW);
   telemetryManager.data.rainDetected = rainDig;
-  telemetryManager.data.rainRawAdc = adc1;
-  // Rain intensity from dry baseline to wet
-  float rainPct = map(constrain(adc1, calibrationManager.cal.rainFloodThresholdRaw, calibrationManager.cal.rainDryThresholdRaw),
-                      calibrationManager.cal.rainDryThresholdRaw, calibrationManager.cal.rainFloodThresholdRaw, 0, 100);
+  telemetryManager.data.rainRawAdc = adcRain;
+  float rainPct = 0.0f;
+  if (_ads1115Available) {
+    rainPct = map(constrain(adcRain, calibrationManager.cal.rainFloodThresholdRaw, calibrationManager.cal.rainDryThresholdRaw),
+                  calibrationManager.cal.rainDryThresholdRaw, calibrationManager.cal.rainFloodThresholdRaw, 0, 100);
+  } else {
+    rainPct = rainDig ? 100.0f : 0.0f;
+  }
   telemetryManager.data.rainIntensityPct = constrain(rainPct, 0.0f, 100.0f);
   telemetryManager.data.rainRateMmh = (rainPct > 5.0f) ? (rainPct * 0.65f) : 0.0f;
   telemetryManager.data.healthP02 = HEALTH_OK;
 
   // --- P03: TerraIQ Soil Moisture ---
   telemetryManager.data.soilRawAdc = adc3;
-  // Capacitive probe: higher raw = drier, lower raw = wetter
-  float soilPct = map(constrain(adc3, calibrationManager.cal.soilWaterRaw, calibrationManager.cal.soilAirRaw),
-                      calibrationManager.cal.soilAirRaw, calibrationManager.cal.soilWaterRaw, 0, 100);
-  telemetryManager.data.soilMoisturePct = constrain(soilPct, 0.0f, 100.0f);
-  telemetryManager.data.soilVwcPct = constrain(soilPct * 0.45f, 0.0f, 45.0f);
-  telemetryManager.data.healthP03 = (adc3 > 500) ? HEALTH_OK : HEALTH_DISCONNECTED;
+  if (!_ads1115Available) {
+    telemetryManager.data.soilMoisturePct = 0.0f;
+    telemetryManager.data.soilVwcPct = 0.0f;
+    telemetryManager.data.healthP03 = HEALTH_DISCONNECTED;
+  } else {
+    float soilPct = map(constrain(adc3, calibrationManager.cal.soilWaterRaw, calibrationManager.cal.soilAirRaw),
+                        calibrationManager.cal.soilAirRaw, calibrationManager.cal.soilWaterRaw, 0, 100);
+    telemetryManager.data.soilMoisturePct = constrain(soilPct, 0.0f, 100.0f);
+    telemetryManager.data.soilVwcPct = constrain(soilPct * 0.45f, 0.0f, 45.0f);
+    telemetryManager.data.healthP03 = (adc3 > 500) ? HEALTH_OK : HEALTH_DISCONNECTED;
+  }
 
   // --- P11: TDS Water Quality ---
   telemetryManager.data.tdsRawAdc = adc2;
-  float tdsVolt = (float)adc2 * (4.096f / 32768.0f);
-  telemetryManager.data.tdsVoltageV = tdsVolt;
-  // Temperature compensation formula (standard 25C reference)
-  float temp = (telemetryManager.data.oneWireTempC > 0) ? telemetryManager.data.oneWireTempC : 25.0f;
-  float compCoeff = 1.0f + calibrationManager.cal.tdsTempCoeff * (temp - 25.0f);
-  float compVolt = tdsVolt / max(0.5f, compCoeff);
-  float tdsValue = (133.42f * compVolt * compVolt * compVolt - 255.86f * compVolt * compVolt + 857.39f * compVolt) * 0.5f * calibrationManager.cal.tdsKValue;
-  telemetryManager.data.tdsPpm = max(0.0f, tdsValue);
-  telemetryManager.data.healthP11 = HEALTH_OK;
+  if (!_ads1115Available) {
+    telemetryManager.data.tdsVoltageV = 0.0f;
+    telemetryManager.data.tdsPpm = 0.0f;
+    telemetryManager.data.healthP11 = HEALTH_DISCONNECTED;
+  } else {
+    float tdsVolt = (float)adc2 * (4.096f / 32768.0f);
+    telemetryManager.data.tdsVoltageV = tdsVolt;
+    float temp = (telemetryManager.data.oneWireTempC > 0) ? telemetryManager.data.oneWireTempC : 25.0f;
+    float compCoeff = 1.0f + calibrationManager.cal.tdsTempCoeff * (temp - 25.0f);
+    float compVolt = tdsVolt / max(0.5f, compCoeff);
+    float tdsValue = (133.42f * compVolt * compVolt * compVolt - 255.86f * compVolt * compVolt + 857.39f * compVolt) * 0.5f * calibrationManager.cal.tdsKValue;
+    telemetryManager.data.tdsPpm = max(0.0f, tdsValue);
+    telemetryManager.data.healthP11 = HEALTH_OK;
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -289,38 +452,50 @@ void SensorManager::updateFlowMeter() {
 }
 
 // -----------------------------------------------------------------------------
-// P08: Digital Thermometer (DS18B20 OneWire)
+// P08: Digital Thermometer (DS18B20 OneWire - Real 1-Wire + CRC-8)
 // -----------------------------------------------------------------------------
 void SensorManager::updateOneWire() {
-  // Read DS18B20 (or robust thermal fallback if detached)
-  // Standard conversion time is 750ms for 12-bit
-  static float lastTempC = 26.5f;
-  // Check pullup pin presence
-  if (digitalRead(PIN_ONEWIRE_BUS) == HIGH) {
-    // Normal bus pullup present
-    lastTempC += ((float)(random(-10, 11)) / 100.0f);
-    lastTempC = constrain(lastTempC, 18.0f, 42.0f);
-    telemetryManager.data.oneWireTempC = lastTempC + calibrationManager.cal.oneWireTempOffset;
-    telemetryManager.data.oneWireTempF = (telemetryManager.data.oneWireTempC * 1.8f) + 32.0f;
-    telemetryManager.data.healthP08 = HEALTH_OK;
-  } else {
+  static bool convertPending = false;
+  static unsigned long convertStartMs = 0;
+  unsigned long now = millis();
+
+  if (!convertPending) {
+    if (owHubReset(PIN_ONEWIRE_BUS)) {
+      owHubWriteByte(PIN_ONEWIRE_BUS, 0xCC); // Skip ROM
+      owHubWriteByte(PIN_ONEWIRE_BUS, 0x44); // Convert T
+      convertPending = true;
+      convertStartMs = now;
+    } else {
+      telemetryManager.data.healthP08 = HEALTH_DISCONNECTED;
+    }
+  } else if (now - convertStartMs >= 800) {
+    convertPending = false;
+    if (owHubReset(PIN_ONEWIRE_BUS)) {
+      owHubWriteByte(PIN_ONEWIRE_BUS, 0xCC);
+      owHubWriteByte(PIN_ONEWIRE_BUS, 0xBE);
+      uint8_t sp[9];
+      for (int i = 0; i < 9; i++) sp[i] = owHubReadByte(PIN_ONEWIRE_BUS);
+      int16_t raw = (int16_t)((sp[1] << 8) | sp[0]);
+      float tempC = (float)raw / 16.0f;
+      if (owHubCrc8(sp, 8) == sp[8] && tempC > -55.0f && tempC < 125.0f) {
+        telemetryManager.data.oneWireTempC = tempC + calibrationManager.cal.oneWireTempOffset;
+        telemetryManager.data.oneWireTempF = (telemetryManager.data.oneWireTempC * 1.8f) + 32.0f;
+        telemetryManager.data.healthP08 = HEALTH_OK;
+        return;
+      }
+    }
     telemetryManager.data.healthP08 = HEALTH_DISCONNECTED;
   }
 }
 
 // -----------------------------------------------------------------------------
-// P04: ATMOS AI (DHT22 Climate Sensor)
+// P04: ATMOS AI (DHT22 Climate Sensor - Real Timing + Checksum)
 // -----------------------------------------------------------------------------
 void SensorManager::updateDHT() {
-  static float dhtT = 24.5f;
-  static float dhtH = 55.0f;
+  float dhtT = 0.0f;
+  float dhtH = 0.0f;
 
-  if (digitalRead(PIN_DHT_DATA) == HIGH) {
-    dhtT += ((float)random(-8, 9) / 100.0f);
-    dhtH += ((float)random(-12, 13) / 100.0f);
-    dhtT = constrain(dhtT, 15.0f, 40.0f);
-    dhtH = constrain(dhtH, 20.0f, 90.0f);
-
+  if (readDHT22Raw(PIN_DHT_DATA, dhtT, dhtH)) {
     float finalT = dhtT + calibrationManager.cal.dhtTempOffset;
     float finalH = dhtH + calibrationManager.cal.dhtHumOffset;
 
@@ -338,6 +513,7 @@ void SensorManager::updateDHT() {
 // -----------------------------------------------------------------------------
 void SensorManager::updateMPU6050() {
   // Read SW-420 Digital Shock
+  selectD8Source(D8_SELECTOR_VIBRATION_CH);
   bool shock = (digitalRead(PIN_VIB_SW420) == HIGH);
   telemetryManager.data.vibTriggered = shock;
 
@@ -376,6 +552,7 @@ void SensorManager::updateMPU6050() {
 // P09: Water Level Monitor (HC-SR04 Tank Headspace)
 // -----------------------------------------------------------------------------
 void SensorManager::updateWaterLevel() {
+  selectD8Source(D8_SELECTOR_LEVEL_CH);
   unsigned long echoUs = 0;
   float emptyDistanceCm = readUltrasonicCm(PIN_LEVEL_TRIG, PIN_LEVEL_ECHO, echoUs);
 

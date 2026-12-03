@@ -38,7 +38,7 @@ const HardwareConfig = {
         { id: '09', slug: '09-water-level-monitor', name: 'Water Level Monitor' },
         { id: '10', slug: '10-water-flow-meter', name: 'Water Flow Meter' },
         { id: '11', slug: '11-tds-water-quality-monitor', name: 'TDS Water Quality Monitor' },
-        { id: '12', slug: '12-vibration-tilt-monitor', name: 'Vibration & Tilt Monitor' }
+        { id: '12', slug: '12-digital-notice-board', name: 'Digital Notice Board (SSD1306 OLED)' }
       ],
       busses: {
         i2c: { sda: 'D2 (GPIO 4)', scl: 'D1 (GPIO 5)', clockSpeedKhz: 100 },
@@ -147,7 +147,7 @@ const HardwareConfig = {
         { id: '26', slug: '26-rfid-attendance-system', name: 'RFID Attendance System' },
         { id: '27', slug: '27-rfid-door-access', name: 'RFID Door Access' },
         { id: '28', slug: '28-smart-dustbin', name: 'Smart Dustbin' },
-        { id: '29', slug: '29-fire-smoke-alert', name: 'Fire & Smoke Alert' },
+        { id: '29', slug: '29-water-flow-meter', name: 'Water Flow Meter (YF-S201)' },
         { id: '30', slug: '30-intrusion-detection-alarm', name: 'Intrusion Detection Alarm' },
         { id: '31', slug: '31-visitor-counter', name: 'Visitor Counter' },
         { id: '32', slug: '32-smart-energy-meter', name: 'Smart Energy Meter' },

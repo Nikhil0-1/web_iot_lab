@@ -39,7 +39,7 @@ const all36Projects = [
   { id: '09', folder: '09-water-level-monitor', category: 'cat-a', group: 'A', name: 'Water Level Monitor' },
   { id: '10', folder: '10-water-flow-meter', category: 'cat-a', group: 'A', name: 'Water Flow Meter' },
   { id: '11', folder: '11-tds-water-quality-monitor', category: 'cat-a', group: 'A', name: 'TDS Water Quality Monitor' },
-  { id: '12', folder: '12-vibration-tilt-monitor', category: 'cat-a', group: 'A', name: 'Vibration & Tilt Monitor' },
+  { id: '12', folder: '12-digital-notice-board', category: 'cat-a', group: 'A', name: 'Digital Notice Board' },
 
   // CATEGORY B — AUTOMATION & CONTROL (13–24)
   { id: '13', folder: '13-automatic-plant-watering', category: 'cat-b', group: 'B', name: 'Automatic Plant Watering' },
@@ -60,7 +60,7 @@ const all36Projects = [
   { id: '26', folder: '26-rfid-attendance-system', category: 'cat-c', group: 'C', name: 'RFID Attendance System' },
   { id: '27', folder: '27-rfid-door-access', category: 'cat-c', group: 'C', name: 'RFID Door Access' },
   { id: '28', folder: '28-smart-dustbin', category: 'cat-c', group: 'C', name: 'Smart Dustbin' },
-  { id: '29', folder: '29-fire-smoke-alert', category: 'cat-c', group: 'C', name: 'Fire & Smoke Alert' },
+  { id: '29', folder: '29-water-flow-meter', category: 'cat-c', group: 'C', name: 'Water Flow Meter' },
   { id: '30', folder: '30-intrusion-detection-alarm', category: 'cat-c', group: 'C', name: 'Intrusion Detection Alarm' },
   { id: '31', folder: '31-visitor-counter', category: 'cat-c', group: 'C', name: 'Visitor Counter' },
   { id: '32', folder: '32-smart-energy-meter', category: 'cat-c', group: 'C', name: 'Smart Energy Meter' },
@@ -102,11 +102,37 @@ assert('Device A mapped correctly for project 1', HardwareConfig.getDeviceForPro
 assert('Device B mapped correctly for project 16', HardwareConfig.getDeviceForProject('16').group === 'B');
 assert('Device C mapped correctly for project 35', HardwareConfig.getDeviceForProject('35').group === 'C');
 
+// 2b. Verify Unified 36-Project Smart OLED Firmware
+console.log('\n--- Section 2b: Unified Smart OLED Firmware (ESP8266 & ESP32) ---');
+const unifiedDir = path.join(__dirname, '..', 'firmware', 'techiot_unified_lab');
+const unifiedIno = path.join(unifiedDir, 'techiot_unified_lab.ino');
+const unifiedRegistry = path.join(unifiedDir, 'project_registry.h');
+const unifiedOled = path.join(unifiedDir, 'oled_renderer.cpp');
+const unifiedWeb = path.join(unifiedDir, 'web_server_manager.cpp');
+assert('Unified firmware .ino exists', fs.existsSync(unifiedIno));
+assert('Unified registry exists', fs.existsSync(unifiedRegistry));
+assert('Unified OLED renderer exists', fs.existsSync(unifiedOled));
+assert('Unified web server exists', fs.existsSync(unifiedWeb));
+const regContent = fs.readFileSync(unifiedRegistry, 'utf8');
+assert('Unified registry defines Project 12 as Digital Notice Board', regContent.includes('12-digital-notice-board'));
+assert('Unified registry defines Project 29 as Water Flow Meter', regContent.includes('29-water-flow-meter'));
+const webContent = fs.readFileSync(unifiedWeb, 'utf8');
+assert('Unified firmware supports /api/project/select', webContent.includes('/api/project/select'));
+assert('Unified firmware supports /api/project/disconnect', webContent.includes('/api/project/disconnect'));
+const oledContent = fs.readFileSync(unifiedOled, 'utf8');
+assert('Unified OLED shows TechIoTWarriors branding', oledContent.includes('TechIoTWarriors'));
+assert('Unified OLED shows Waiting for Dashboard screen', oledContent.includes('Waiting for Dashboard'));
+assert('Unified OLED uses setTextWrap(false)', oledContent.includes('setTextWrap(false)'));
+
 // 3. Verify Networking Client & Hub Manager (networking.js)
 console.log('\n--- Section 3: Shared Networking Client & Hub Manager ---');
 const networkingPath = path.join(__dirname, '..', 'shared', 'js', 'networking.js');
 assert('networking.js exists', fs.existsSync(networkingPath));
-const { ESP8266Client, UniversalHubManager } = require(networkingPath);
+const { ESP8266Client, UniversalHubManager, resolveProjectNumber } = require(networkingPath);
+
+assert('resolveProjectNumber maps 12-digital-notice-board to 12', resolveProjectNumber('12-digital-notice-board') === 12);
+assert('resolveProjectNumber maps 29-water-flow-meter to 29', resolveProjectNumber('29-water-flow-meter') === 29);
+assert('resolveProjectNumber rejects invalid project id 99', resolveProjectNumber('99') === 0);
 
 // Test baseUrl normalization
 const clientBare = new ESP8266Client({ baseUrl: '192.168.4.1' });

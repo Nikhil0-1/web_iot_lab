@@ -31,6 +31,7 @@ const EnergySim = {
 
   startPolling() {
     this.timer = setInterval(() => {
+      if (typeof currentMode !== 'undefined' && currentMode === 'hw') return;
       this.tick();
       this.render();
       if (window.onEnergyUpdate) window.onEnergyUpdate();

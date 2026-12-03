@@ -32,6 +32,7 @@ const RoomSim = {
 
   startDwellTimer() {
     this.dwellTimer = setInterval(() => {
+      if (typeof currentMode !== 'undefined' && currentMode === 'hw') return;
       if (this.presenceState !== 'vacant') {
         this.dwellSeconds++;
         if (window.onDwellTick) window.onDwellTick(this.dwellSeconds);

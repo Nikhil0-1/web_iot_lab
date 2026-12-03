@@ -23,7 +23,7 @@ Each project contains a standalone HTML5/CSS3/Vanilla JavaScript dashboard equip
 | **09** | **Water Level Monitor** | HC-SR04 Ultrasonic Sensor | Tank Fill %, Depth (cm), Volume (Liters) | `projects/09-water-level-monitor/` |
 | **10** | **Water Flow Meter** | YF-S201 Hall-Effect Turbine | Flow Rate (L/min) & Cumulative Volume (L) | `projects/10-water-flow-meter/` |
 | **11** | **TDS Water Quality Monitor** | Analog TDS Titanium Probe | Dissolved Solids (ppm) & Water Purity Class | `projects/11-tds-water-quality-monitor/` |
-| **12** | **Vibration & Tilt Monitor** | MPU-6050 6-DoF IMU & SW-420 | 3-Axis Accel (g), Pitch/Roll (°), Shock Alert | `projects/12-vibration-tilt-monitor/` |
+| **12** | **Digital Notice Board** | SSD1306 0.96" I2C OLED (128x64) | Live Message Buffer, Font Scale, Alignment & Scroll | `projects/12-digital-notice-board/` |
 
 ---
 

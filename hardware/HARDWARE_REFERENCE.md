@@ -4,13 +4,12 @@
 
 ### Architecture Overview
 
-This IoT Projects Lab supports all 36 projects across three hardware device roles:
-
-| Device | Name | Projects | Role |
-|--------|------|----------|------|
-| **Device 1** | Sensors & Monitoring Hub | 01–12 (Category A) | Reads environmental sensors & ADC telemetry |
-| **Device 2** | Automation & Control Hub | 13–24 (Category B) | Drives actuators, relays, PWM fans, motors |
-| **Device 3** | Smart Systems Hub | 25–36 (Category C) | Smart infrastructure, RFID, energy, solar & presence |
+This IoT Projects Lab supports all **36 projects** via two complementary firmware architectures:
+1. **Unified Smart OLED Firmware (`firmware/techiot_unified_lab/`) — Recommended**: Runs on a single **ESP8266 NodeMCU** or **ESP32 DevKit**, automatically detects active dashboards via `/api/project/select`, initializes only the active project's GPIO pins, and drives the common **0.96" I²C SSD1306 OLED (128×64, `0x3C`)** with boot splash, IP display, `Waiting for Dashboard...`, and project-specific live UI (`docs/SMART_OLED_LAB_GUIDE.md`).
+2. **Legacy 3-Device Hub Role Split**:
+   - **Device 1** | Sensors & Monitoring Hub | 01–12 (Category A, incl. P12 Digital Notice Board)
+   - **Device 2** | Automation & Control Hub | 13–24 (Category B)
+   - **Device 3** | Smart Systems Hub | 25–36 (Category C, incl. P29 Water Flow Meter)
 
 For deep-dive specifications on Category C (25–36), refer to [CATEGORY_C_HARDWARE.md](file:///c:/Users/DELL/Desktop/iot%20esp8266/IoT-Projects-Lab/hardware/CATEGORY_C_HARDWARE.md).
 
@@ -40,6 +39,18 @@ For deep-dive specifications on Category C (25–36), refer to [CATEGORY_C_HARDW
 | ADS1115 AIN1 | I²C | P02, P06 | Rain Intensity / MQ-2 Gas |
 | ADS1115 AIN2 | I²C | P11 | TDS Water Quality Probe |
 | ADS1115 AIN3 | I²C | P03 | Capacitive Soil Moisture |
+
+### Device 1 PCB revision: shared-pin selectors
+
+The product PCB resolves the original D8 and ADS1115 AIN1 conflicts with two hardware selector banks:
+
+| Board function | Hardware | Control | Default / channels |
+|---|---|---|---|
+| Shared D8 input | U4 74HC4051 | PCF8574 U6 P0/P1/P2 | CH0 level echo, CH1 rain DO, CH2 SW-420 |
+| Shared ADS1115 AIN1 | U5 74HC4051 | PCF8574 U6 P3 | CH0 MQ-2 AO, CH1 rain AO |
+| Selector expander | U6 PCF8574AT, address 0x20 | D1/D2 I2C | P4/P5 reserved for status LEDs |
+
+All 5V sensor outputs are conditioned on the board before reaching the ESP8266 or ADS1115. D8 is held boot-safe by the board pulldown network; firmware selects a source only after I2C initialization. Sensor reads are time-multiplexed and must not be performed concurrently.
 
 ### Required Components
 

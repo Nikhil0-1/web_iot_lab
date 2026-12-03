@@ -4,13 +4,12 @@
 
 ### Architecture Overview
 
-This IoT Projects Lab supports all 36 projects across three hardware device roles:
-
-| Device | Name | Projects | Role |
-|--------|------|----------|------|
-| **Device 1** | Sensors & Monitoring Hub | 01–12 (Category A) | Reads environmental sensors & ADC telemetry |
-| **Device 2** | Automation & Control Hub | 13–24 (Category B) | Drives actuators, relays, PWM fans, motors |
-| **Device 3** | Smart Systems Hub | 25–36 (Category C) | Smart infrastructure, RFID, energy, solar & presence |
+This IoT Projects Lab supports all **36 projects** via two complementary firmware architectures:
+1. **Unified Smart OLED Firmware (`firmware/techiot_unified_lab/`) — Recommended**: Runs on a single **ESP8266 NodeMCU** or **ESP32 DevKit**, automatically detects active dashboards via `/api/project/select`, initializes only the active project's GPIO pins, and drives the common **0.96" I²C SSD1306 OLED (128×64, `0x3C`)** with boot splash, IP display, `Waiting for Dashboard...`, and project-specific live UI (`docs/SMART_OLED_LAB_GUIDE.md`).
+2. **Legacy 3-Device Hub Role Split**:
+   - **Device 1** | Sensors & Monitoring Hub | 01–12 (Category A, incl. P12 Digital Notice Board)
+   - **Device 2** | Automation & Control Hub | 13–24 (Category B)
+   - **Device 3** | Smart Systems Hub | 25–36 (Category C, incl. P29 Water Flow Meter)
 
 For deep-dive specifications on Category C (25–36), refer to [CATEGORY_C_HARDWARE.md](file:///c:/Users/DELL/Desktop/iot%20esp8266/IoT-Projects-Lab/hardware/CATEGORY_C_HARDWARE.md).
 

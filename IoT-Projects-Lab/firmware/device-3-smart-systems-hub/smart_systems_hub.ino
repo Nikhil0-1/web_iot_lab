@@ -320,7 +320,7 @@ void setup() {
     JsonArray projs = doc.createNestedArray("supportedProjects");
     const char* projectSlugs[] = {
       "25-smart-parking-assistant", "26-rfid-attendance-system", "27-rfid-door-access",
-      "28-smart-dustbin", "29-fire-smoke-alert", "30-intrusion-detection-alarm",
+      "28-smart-dustbin", "29-water-flow-meter", "30-intrusion-detection-alarm",
       "31-visitor-counter", "32-smart-energy-meter", "33-battery-voltage-monitor",
       "34-solar-panel-monitor", "35-digital-notice-board", "36-smart-room-occupancy"
     };

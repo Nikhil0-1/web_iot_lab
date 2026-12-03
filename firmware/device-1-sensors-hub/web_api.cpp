@@ -109,7 +109,7 @@ void WebApiServer::handleDevice() {
     "01-terrascan-x-elite", "02-rainwatch-ai", "03-terraiq", "04-atmos-ai",
     "05-smart-air-quality-monitor", "06-gas-leakage-detector", "07-ldr-light-intensity-monitor",
     "08-digital-thermometer", "09-water-level-monitor", "10-water-flow-meter",
-    "11-tds-water-quality-monitor", "12-vibration-tilt-monitor"
+    "11-tds-water-quality-monitor", "12-digital-notice-board"
   };
   for (size_t i = 0; i < 12; i++) {
     projs.add(ids[i]);
@@ -166,7 +166,7 @@ void WebApiServer::handleReadings() {
     else if (id.startsWith("09") || id.indexOf("level") >= 0) projectNum = 9;
     else if (id.startsWith("10") || id.indexOf("flow") >= 0) projectNum = 10;
     else if (id.startsWith("11") || id.indexOf("tds") >= 0) projectNum = 11;
-    else if (id.startsWith("12") || id.indexOf("tilt") >= 0) projectNum = 12;
+    else if (id.startsWith("12") || id.indexOf("notice") >= 0) projectNum = 12;
   }
 
   if (projectNum < 1 || projectNum > 12) {

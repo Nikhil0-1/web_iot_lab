@@ -32,7 +32,7 @@
 
 // --- PROJECT 02: RAINWATCH AI (Rain Grid Sensor & LM393) ---
 // Digital threshold trigger on GPIO; Analog intensity routed via ADS1115 AIN1 or A0
-#define PIN_RAIN_DIGITAL       15   // D8 (GPIO15): Active LOW rain trigger (comparator DO)
+#define PIN_RAIN_DIGITAL       15   // D8 (GPIO15): Selected through the board D8 mux
 #define ADS_CH_RAIN             1   // ADS1115 AIN1 (or direct A0 in single-ADC mode)
 
 // --- PROJECT 03: TerraIQ (Capacitive Soil Moisture Probe v1.2) ---
@@ -62,7 +62,7 @@
 // --- PROJECT 09: Water Level Monitor (HC-SR04 Overhead Ultrasonic) ---
 // Measures empty headspace distance in reservoir/tank.
 #define PIN_LEVEL_TRIG         16   // D0 (GPIO16): Shared Trig bus (triggered sequentially, not concurrently)
-#define PIN_LEVEL_ECHO         15   // D8 (GPIO15): Echo input via 1k/2k level-divider
+#define PIN_LEVEL_ECHO         15   // D8 (GPIO15): Selected through the board D8 mux
 
 // --- PROJECT 10: Water Flow Meter (YF-S201 Hall-Effect Flow Sensor) ---
 // Pulse output: ~450 pulses per liter (7.5 Hz per L/min). Requires hardware interrupt pin.
@@ -74,7 +74,7 @@
 
 // --- PROJECT 12: Vibration & Tilt Monitor (MPU-6050 6-DOF IMU + SW-420) ---
 // MPU-6050 communicates on I2C (Addr 0x68). SW-420 provides digital shock trigger.
-#define PIN_VIB_SW420          15   // D8 (GPIO15): Digital vibration trigger input
+#define PIN_VIB_SW420          15   // D8 (GPIO15): Selected through the board D8 mux
 
 // =============================================================================
 // ELECTRICAL LEVEL SAFETY RULES:

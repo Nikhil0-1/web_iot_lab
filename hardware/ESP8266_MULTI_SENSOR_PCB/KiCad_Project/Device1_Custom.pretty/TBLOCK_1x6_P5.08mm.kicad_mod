@@ -1,0 +1,100 @@
+(footprint "TBLOCK_1x6_P5.08mm"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "Pluggable green screw terminal 6-position, 5.08 mm pitch")
+  (tags "terminal block THT 5.08mm 6 position")
+
+  (property "Reference" "REF**" (at 12.7 -5 0)
+    (layer "F.SilkS")
+    (uuid "b883e566-2a00-46e8-a420-43cc8387b806")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "TBLOCK_1x6_P5.08mm" (at 12.7 5 0)
+    (layer "F.Fab")
+    (uuid "ab73bbc1-f4fa-44f9-ab7b-e0fd64c980b1")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "5f4a3609-f91a-48a1-94e1-7197c2213b74")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -3.8 -3.8)
+    (end 29.2 3.8)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "6dddcb06-45c3-4d67-87d6-a6e1dca0a12c")
+  )
+
+  (fp_rect
+    (start -3.5 -3.5)
+    (end 28.9 3.5)
+    (stroke (width 0.25) (type default))
+    (fill none)
+    (layer "F.SilkS")
+    (uuid "d8a0f580-05d9-44f6-9e91-c167d0b7db61")
+  )
+
+  (fp_rect
+    (start -3.5 -3.5)
+    (end 28.9 3.5)
+    (stroke (width 0.15) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "5ae97cae-e53a-430f-8c68-ff898316f320")
+  )
+
+  (pad "1" thru_hole rect
+    (at 0 0)
+    (size 2.4 2.4)
+    (drill 1.2)
+    (layers "*.Cu" "*.Mask")
+    (uuid "b40ad5cb-c3b8-4aa3-b329-92d074f61148")
+  )
+
+  (pad "2" thru_hole circle
+    (at 5.08 0)
+    (size 2.4 2.4)
+    (drill 1.2)
+    (layers "*.Cu" "*.Mask")
+    (uuid "4f623839-3b63-4575-8183-fd35cd53d451")
+  )
+
+  (pad "3" thru_hole circle
+    (at 10.16 0)
+    (size 2.4 2.4)
+    (drill 1.2)
+    (layers "*.Cu" "*.Mask")
+    (uuid "8aed4b62-4753-4a96-bb4a-db0ee441a324")
+  )
+
+  (pad "4" thru_hole circle
+    (at 15.24 0)
+    (size 2.4 2.4)
+    (drill 1.2)
+    (layers "*.Cu" "*.Mask")
+    (uuid "e849c761-12ac-4dbc-a280-39a464ffe3c6")
+  )
+
+  (pad "5" thru_hole circle
+    (at 20.32 0)
+    (size 2.4 2.4)
+    (drill 1.2)
+    (layers "*.Cu" "*.Mask")
+    (uuid "fa16f6ca-2faf-4e49-9d74-4e9c92671725")
+  )
+
+  (pad "6" thru_hole circle
+    (at 25.4 0)
+    (size 2.4 2.4)
+    (drill 1.2)
+    (layers "*.Cu" "*.Mask")
+    (uuid "22b72d8d-1c5b-4dec-b225-bd49b5a99d27")
+  )
+
+)

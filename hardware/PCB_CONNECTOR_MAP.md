@@ -104,6 +104,17 @@ MQ-135 / MQ-2
 
 ---
 
+### Device 1 product PCB selector map
+
+The product revision uses two on-board 74HC4051 selectors controlled by a PCF8574AT at I2C address `0x20`:
+
+| Selector | PCF8574 control | Channel 0 | Channel 1 | Channel 2 |
+|---|---|---|---|---|
+| U4 to ESP8266 D8 | P0/P1/P2 to S0/S1/S2 | Water-level echo | Rain DO | SW-420 vibration |
+| U5 to ADS1115 AIN1 | P3 to S0; S1/S2 = 0 | MQ-2 analog | Rain analog | -- |
+
+The firmware selects one source, waits for the selector settling interval, reads it, and then selects the next source. D8 remains a boot-safe input until the selector is initialized. Do not wire the three source signals together externally.
+
 ## Device 2: Automation Hub — Connection Diagram
 
 ### PCF8574 + 8-Channel Relay Board

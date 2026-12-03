@@ -40,6 +40,7 @@ const SolarSim = {
   },
 
   update() {
+    if (typeof currentMode !== 'undefined' && currentMode === 'hw') return;
     // Micro fluctuations
     if (this.sunIntensity > 0.05) {
       const noise = (Math.random() - 0.5) * 0.1;

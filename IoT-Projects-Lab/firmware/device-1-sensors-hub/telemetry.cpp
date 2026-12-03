@@ -125,12 +125,9 @@ void TelemetryManager::serializeAll(JsonObject& root) const {
   p11["voltageV"]         = data.tdsVoltageV;
   p11["health"]           = healthToString(data.healthP11);
 
-  // P12: Vibration & Tilt
-  JsonObject p12 = projects.createNestedObject("12-vibration-tilt-monitor");
-  p12["pitchDeg"]         = data.tiltPitchDeg;
-  p12["rollDeg"]          = data.tiltRollDeg;
-  p12["totalG"]           = data.tiltTotalG;
-  p12["vibration"]        = data.vibTriggered;
+  // P12: Digital Notice Board
+  JsonObject p12 = projects.createNestedObject("12-digital-notice-board");
+  p12["status"]           = "ready";
   p12["health"]           = healthToString(data.healthP12);
 }
 
@@ -230,11 +227,8 @@ void TelemetryManager::serializeProject(int pNum, JsonObject& root) const {
       break;
 
     case 12:
-      root["projectId"] = "12-vibration-tilt-monitor";
-      root["pitchDeg"] = data.tiltPitchDeg;
-      root["rollDeg"] = data.tiltRollDeg;
-      root["totalG"] = data.tiltTotalG;
-      root["vibration"] = data.vibTriggered;
+      root["projectId"] = "12-digital-notice-board";
+      root["status"] = "ready";
       root["health"] = healthToString(data.healthP12);
       break;
 

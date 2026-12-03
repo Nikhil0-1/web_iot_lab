@@ -27,7 +27,8 @@ require('../projects/08-digital-thermometer/config/config.js');
 require('../projects/09-water-level-monitor/config/config.js');
 require('../projects/10-water-flow-meter/config/config.js');
 require('../projects/11-tds-water-quality-monitor/config/config.js');
-require('../projects/12-vibration-tilt-monitor/config/config.js');
+require('../projects/12-digital-notice-board/config/config.js');
+require('../projects/29-water-flow-meter/config/config.js');
 
 // 3. Load Simulation Engines
 require('../projects/01-terrascan-x-elite/js/simulation.js');
@@ -41,7 +42,8 @@ require('../projects/08-digital-thermometer/js/simulation.js');
 require('../projects/09-water-level-monitor/js/simulation.js');
 require('../projects/10-water-flow-meter/js/simulation.js');
 require('../projects/11-tds-water-quality-monitor/js/simulation.js');
-require('../projects/12-vibration-tilt-monitor/js/simulation.js');
+require('../projects/12-digital-notice-board/js/simulation.js');
+require('../projects/29-water-flow-meter/js/simulation.js');
 
 // 4. Load Hardware Adapters
 require('../projects/05-smart-air-quality-monitor/js/hardware.js');
@@ -51,7 +53,7 @@ require('../projects/08-digital-thermometer/js/hardware.js');
 require('../projects/09-water-level-monitor/js/hardware.js');
 require('../projects/10-water-flow-meter/js/hardware.js');
 require('../projects/11-tds-water-quality-monitor/js/hardware.js');
-require('../projects/12-vibration-tilt-monitor/js/hardware.js');
+require('../projects/29-water-flow-meter/js/hardware.js');
 
 let total = 0;
 let passed = 0;
@@ -160,14 +162,20 @@ sim07.setManualTds(25);
 const res07Pure = sim07.generateStep('pure', 1);
 assert('25 PPM qualifies as Pure RO Water', res07Pure.readings.waterTier === 'Pure RO Water');
 
-// --- Test Section 9: Project 08 (Vibration & Tilt Monitor) ---
-console.log('\n--- Section 9: Project 08 (Vibration & Tilt Monitor) ---');
-assert('Project 08 ID match', window.VibrationTiltConfig.projectId === 'vibration-tilt-monitor');
-const sim08 = new VibrationTiltSimulation(window.VibrationTiltConfig);
-sim08.setScenario('flat');
-sim08.setManualOrientation(0, 0);
-const res08Flat = sim08.generateStep('flat', 1);
-assert('Level orientation reports Stationary state', res08Flat.readings.motionState === 'Stationary');
+// --- Test Section 9: Project 12 (Digital Notice Board) & Project 29 (Water Flow Meter) ---
+console.log('\n--- Section 9: Project 12 (Digital Notice Board) & Project 29 (Water Flow Meter) ---');
+assert('Project 12 ID match', window.NoticeBoard12Config.projectId === '12-digital-notice-board');
+NoticeBoard12Sim.fontSize = 1;
+NoticeBoard12Sim.setMessage('TECHIOTWARRIORS');
+assert('Project 12 sanitizes message', NoticeBoard12Sim.message === 'TECHIOTWARRIORS');
+assert('Project 29 ID match', window.WaterFlow29Config.projectId === '29-water-flow-meter');
+const sim29 = new WaterFlow29Simulation(window.WaterFlow29Config);
+sim29.setScenario('stagnant', true);
+const res29Stag = sim29.generateStep();
+assert('Project 29 stagnant flow is 0 L/min', res29Stag.readings.flowRateLpm === 0);
+sim29.setScenario('fault');
+const res29Fault = sim29.generateStep();
+assert('Project 29 fault returns null flowRateLpm (no fake data)', res29Fault.sensorStatus === 'fault' && res29Fault.readings.flowRateLpm === null);
 
 // --- Test Section 10: Hardware Adapters & Data Normalization ---
 console.log('\n--- Section 10: Hardware Adapters & Normalization ---');

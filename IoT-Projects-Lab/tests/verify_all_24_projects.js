@@ -39,7 +39,7 @@ const projects = [
   { id: '09', folder: '09-water-level-monitor', category: 'cat-a', name: 'Water Level Monitor' },
   { id: '10', folder: '10-water-flow-meter', category: 'cat-a', name: 'Water Flow Meter' },
   { id: '11', folder: '11-tds-water-quality-monitor', category: 'cat-a', name: 'TDS Water Quality Monitor' },
-  { id: '12', folder: '12-vibration-tilt-monitor', category: 'cat-a', name: 'Vibration & Tilt Monitor' },
+  { id: '12', folder: '12-digital-notice-board', category: 'cat-a', name: 'Digital Notice Board' },
 
   // CATEGORY B — AUTOMATION & CONTROL (13–24)
   { id: '13', folder: '13-automatic-plant-watering', category: 'cat-b', name: 'Automatic Plant Watering' },

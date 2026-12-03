@@ -947,25 +947,25 @@
         </div>
       </div>
 
-      <!-- PROJECT 12: Vibration & Tilt Monitor -->
-      <div class="card project-card theme-vibration-tilt" data-category="cat-a safety" data-name="vibration tilt monitor mpu6050 imu accelerometer sw420">
+      <!-- PROJECT 12: Digital Notice Board -->
+      <div class="card project-card theme-digital-notice" data-category="cat-a display" data-name="digital notice board oled ssd1306 marquee announcement" style="--theme-accent: #7c3aed;">
         <div>
           <div class="project-header">
             <div class="project-avatar">
-              <span style="font-weight:800; font-size:1.1rem; color:var(--theme-accent-dark, #0284c7);">12</span>
+              <span style="font-weight:800; font-size:1.1rem; color:#7c3aed;">12</span>
             </div>
             <div class="project-titles">
               <div class="project-num">Project 12</div>
-              <h2 class="project-name">Vibration & Tilt Monitor</h2>
+              <h2 class="project-name">Digital Notice Board</h2>
             </div>
           </div>
           <p class="project-desc">
-            Dual-sensor structural integrity telemetry combining piezoelectric impact detection with 3-axis MPU-6050 IMU tilt and inclination angles.
+            Wireless digital notice terminal with live 128&times;64 SSD1306 OLED rendering, text alignment, font scaling, and deterministic scrolling.
           </p>
           <div class="sensor-spec-box">
             <div class="sensor-spec-item">
               <span class="spec-label">Primary Hardware</span>
-              <span class="spec-val">MPU-6050 IMU & SW-420 Piezo</span>
+              <span class="spec-val">SSD1306 0.96" OLED (128&times;64)</span>
             </div>
             <div class="sensor-spec-item">
               <span class="spec-label">Interface Pins</span>
@@ -973,16 +973,16 @@
             </div>
             <div class="sensor-spec-item">
               <span class="spec-label">Telemetry Metrics</span>
-              <span class="spec-val">3-Axis Accel (g), Pitch/Roll (°), Impact</span>
+              <span class="spec-val">Active Notice, Font Scale, Scroll Speed</span>
             </div>
           </div>
           <div class="project-badges">
             <span class="badge-sim">&#10003; Simulation Engine</span>
-            <span class="badge-hw">&#9881; ESP8266 REST API</span>
+            <span class="badge-hw">&#9881; ESP8266 / ESP32</span>
           </div>
         </div>
         <div class="card-actions">
-          <a href="projects/12-vibration-tilt-monitor/index.html" class="btn btn-primary">Open Dashboard</a>
+          <a href="projects/12-digital-notice-board/index.html" class="btn btn-primary">Open Dashboard</a>
           <button class="btn btn-subtle" data-modal-open="modal-p12">Setup</button>
         </div>
       </div>
@@ -1649,42 +1649,42 @@
         </div>
       </div>
 
-      <!-- PROJECT 29: Fire & Smoke Alert -->
-      <div class="card project-card theme-fire-alert" data-category="cat-c safety environment" data-name="fire smoke alert mq2 flame sensor buzzer alarm" style="--theme-accent: #e11d48;">
+      <!-- PROJECT 29: Water Flow Meter -->
+      <div class="card project-card theme-water-flow" data-category="cat-c water" data-name="water flow meter yf-s201 hall effect turbine calibration totalizer" style="--theme-accent: #0d9488;">
         <div>
           <div class="project-header">
             <div class="project-avatar">
-              <span style="font-weight:800; font-size:1.1rem; color:#e11d48;">29</span>
+              <span style="font-weight:800; font-size:1.1rem; color:#0d9488;">29</span>
             </div>
             <div class="project-titles">
               <div class="project-num">Project 29</div>
-              <h2 class="project-name">Fire &amp; Smoke Alert</h2>
+              <h2 class="project-name">Water Flow Meter</h2>
             </div>
           </div>
           <p class="project-desc">
-            Dual-sensor fire detection combining MQ-2 smoke/gas concentration with IR flame wavelength sensing, audible siren, and emergency web alerts.
+            Inline Hall-effect liquid flow velocity monitoring with cumulative consumption totalizer, multi-unit conversion, and configurable K-factor calibration.
           </p>
           <div class="sensor-spec-box">
             <div class="sensor-spec-item">
               <span class="spec-label">Primary Hardware</span>
-              <span class="spec-val">MQ-2 Gas/Smoke + IR Flame Sensor</span>
+              <span class="spec-val">YF-S201 Hall-Effect Flow Sensor</span>
             </div>
             <div class="sensor-spec-item">
               <span class="spec-label">Interface Pins</span>
-              <span class="spec-val">A0 (MQ-2) / D1 (Flame) / D5 (Buzzer)</span>
+              <span class="spec-val">D5 (GPIO14) Interrupt / ESP32 GPIO27</span>
             </div>
             <div class="sensor-spec-item">
               <span class="spec-label">Telemetry Metrics</span>
-              <span class="spec-val">Smoke PPM, Flame IR, Alarm State</span>
+              <span class="spec-val">Flow (L/min, L/hr, GPM), Liters, K-Cal</span>
             </div>
           </div>
           <div class="project-badges">
             <span class="badge-sim">&#10003; Simulation Engine</span>
-            <span class="badge-hw">&#9881; ESP8266 REST API</span>
+            <span class="badge-hw">&#9881; ESP8266 / ESP32</span>
           </div>
         </div>
         <div class="card-actions">
-          <a href="projects/29-fire-smoke-alert/index.html" class="btn btn-primary">Open Dashboard</a>
+          <a href="projects/29-water-flow-meter/index.html" class="btn btn-primary">Open Dashboard</a>
           <button class="btn btn-subtle" data-modal-open="modal-p29">Setup</button>
         </div>
       </div>
@@ -2184,8 +2184,8 @@
     "content": "<p><strong>Hardware:</strong> NodeMCU ESP8266, Analog TDS Sensor Module & Titanium Probe.</p><p><strong>Wiring:</strong> VCC &rarr; 3.3V, GND &rarr; GND, Analog Output &rarr; A0.</p><p><strong>Firmware:</strong> Open <code>projects/11-tds-water-quality-monitor/firmware/tds_water_quality_monitor.ino</code> in Arduino IDE.</p>"
   },
   "modal-p12": {
-    "title": "Project 12: Vibration & Tilt Monitor Setup",
-    "content": "<p><strong>Hardware:</strong> NodeMCU ESP8266, MPU6050 6-Axis IMU Module, SW-420 Sensor.</p><p><strong>Wiring:</strong> VCC &rarr; 3.3V, GND &rarr; GND, SCL &rarr; D1 (GPIO5), SDA &rarr; D2 (GPIO4).</p><p><strong>Firmware:</strong> Open <code>projects/12-vibration-tilt-monitor/firmware/vibration_tilt_monitor.ino</code> in Arduino IDE.</p>"
+    "title": "Project 12: Digital Notice Board Setup",
+    "content": "<p><strong>Hardware:</strong> ESP8266 NodeMCU or ESP32 DevKit, 0.96\" SSD1306 128&times;64 I2C OLED.</p><p><strong>Wiring:</strong> VCC &rarr; 3.3V, GND &rarr; GND, SCL &rarr; D1 (GPIO5) / GPIO22, SDA &rarr; D2 (GPIO4) / GPIO21.</p><p><strong>Firmware:</strong> Flash <code>firmware/techiot_unified_lab/techiot_unified_lab.ino</code> or <code>projects/12-digital-notice-board/firmware/digital_notice/digital_notice.ino</code>.</p>"
   },
   "modal-p13": {
     "title": "Project 13: Automatic Plant Watering Setup",
@@ -2252,8 +2252,8 @@
     "content": "<p><strong>Hardware:</strong> NodeMCU ESP8266, HC-SR04 (fill level), IR Proximity Sensor, SG90 Servo (lid).</p><p><strong>Wiring:</strong> Trig &rarr; D1, Echo &rarr; D2 (divider), IR OUT &rarr; D5, Servo &rarr; D6.</p><p><strong>Firmware:</strong> Flash <code>projects/28-smart-dustbin/firmware/smart_dustbin.ino</code>.</p>"
   },
   "modal-p29": {
-    "title": "Project 29: Fire & Smoke Alert Setup",
-    "content": "<p><strong>Hardware:</strong> NodeMCU ESP8266, MQ-2 Gas/Smoke Sensor, IR Flame Sensor, Active Buzzer.</p><p><strong>Wiring:</strong> MQ-2 AOUT &rarr; A0, Flame DO &rarr; D1 (GPIO5), Buzzer &rarr; D5 (GPIO14).</p><p><strong>Firmware:</strong> Flash <code>projects/29-fire-smoke-alert/firmware/fire_smoke_alert.ino</code>.</p>"
+    "title": "Project 29: Water Flow Meter Setup",
+    "content": "<p><strong>Hardware:</strong> ESP8266 NodeMCU or ESP32 DevKit, YF-S201 Hall-Effect Flow Sensor, SSD1306 OLED.</p><p><strong>Wiring:</strong> Red &rarr; 5V, Black &rarr; GND, Yellow Pulse &rarr; D5 (GPIO14) / GPIO27 (10k&Omega; pull-up to 3.3V).</p><p><strong>Firmware:</strong> Flash <code>firmware/techiot_unified_lab/techiot_unified_lab.ino</code> or <code>projects/29-water-flow-meter/firmware/water_flow_meter/water_flow_meter.ino</code>.</p>"
   },
   "modal-p30": {
     "title": "Project 30: Intrusion Detection Alarm Setup",

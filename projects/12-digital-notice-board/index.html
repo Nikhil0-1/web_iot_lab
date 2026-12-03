@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Notice Board — Tech IoT Warriors</title>
+  <meta name="description" content="Remote wireless digital announcement board with SSD1306 128x64 OLED preview, text alignment, and marquee scheduling.">
+  <link rel="stylesheet" href="../../shared/css/design-system.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="theme-digital-notice">
+
+  <!-- Top Navigation -->
+  <header class="top-nav">
+    <div class="container nav-content">
+      <div class="brand">
+        <a href="../../index.html" class="brand-icon" title="Back to Lab">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </a>
+        <div>
+          <div>Project 12 &middot; Digital Notice Board</div>
+          <div class="brand-subtitle">SSD1306 OLED 128&times;64 &middot; Smart Lab Marquee &middot; ESP8266 / ESP32</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button class="btn btn-sm btn-subtle" data-open-switcher title="Switch Project (Alt+P)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          Switch Project
+        </button>
+        <div class="mode-toggle">
+          <button id="mode-btn-sim" class="mode-toggle-btn active" onclick="setMode('sim')">Simulation</button>
+          <button id="mode-btn-hw" class="mode-toggle-btn" onclick="setMode('hw')">Hardware</button>
+        </div>
+        <div id="status-pill" class="status-pill status-ok">
+          <span class="pulse-dot"></span><span id="status-text">Simulating</span>
+        </div>
+        <button class="btn btn-sm btn-subtle" data-modal-open="hw-modal" title="Wiring &amp; Firmware Guide">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          Setup
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- LEFT PANEL: High-Fidelity OLED Display Preview -->
+    <div class="left-panel">
+      <div class="card oled-card">
+        <div class="card-header-row">
+          <div>
+            <span class="card-title">Live SSD1306 Display Preview (Project 12)</span>
+            <div class="meta-text" id="display-sub">Resolution: 128&times;64 Pixels &middot; I&sup2;C OLED 0x3C</div>
+          </div>
+          <span class="badge" id="marquee-badge" style="background:#ede9fe;color:#6d28d9;font-weight:700;">Marquee Active</span>
+        </div>
+
+        <!-- Realistic OLED Bezel -->
+        <div class="oled-bezel">
+          <div class="oled-pcb-header">
+            <span class="oled-pin-dot">GND</span>
+            <span class="oled-pin-dot">VCC</span>
+            <span class="oled-pin-dot">SCL</span>
+            <span class="oled-pin-dot">SDA</span>
+          </div>
+          <div class="oled-screen-glass">
+            <canvas id="oled-canvas" width="256" height="128"></canvas>
+          </div>
+          <div class="oled-logo">SSD1306 OLED &middot; TechIoTWarriors</div>
+        </div>
+
+        <!-- Message Editor Form -->
+        <div class="notice-editor-pane">
+          <label class="form-label" for="notice-input">Broadcast Announcement Text</label>
+          <div class="input-with-action">
+            <input type="text" id="notice-input" class="text-input" maxlength="160" value="TECH IOT WARRIORS: PROJECT 12 NOTICE BOARD!" placeholder="Enter notice message to display on OLED…">
+            <button id="btn-send-notice" class="btn btn-primary" onclick="broadcastMessage()">Update OLED</button>
+          </div>
+
+          <div class="editor-controls-row" style="display:flex;gap:14px;margin-top:12px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:130px;">
+              <label class="form-label" for="font-size-select">Font Size</label>
+              <select id="font-size-select" class="text-input" onchange="updateDisplaySettings()">
+                <option value="1">Small (6&times;8 px)</option>
+                <option value="2" selected>Medium (12&times;16 px)</option>
+                <option value="3">Large (18&times;24 px)</option>
+              </select>
+            </div>
+            <div style="flex:1;min-width:130px;">
+              <label class="form-label" for="scroll-speed-select">Scroll Mode</label>
+              <select id="scroll-speed-select" class="text-input" onchange="updateDisplaySettings()">
+                <option value="1">Slow Marquee (1 px)</option>
+                <option value="2" selected>Normal Marquee (2 px)</option>
+                <option value="4">Fast Marquee (4 px)</option>
+                <option value="0">Static (Aligned)</option>
+              </select>
+            </div>
+            <div style="flex:1;min-width:130px;">
+              <label class="form-label" for="align-select">Static Alignment</label>
+              <select id="align-select" class="text-input" onchange="updateDisplaySettings()">
+                <option value="center" selected>Center</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: Hardware Connection, Presets & History -->
+    <div class="right-panel">
+      <!-- Hardware Connection Widget -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="card-title">ESP Smart Lab Connection</span>
+          <span id="hw-state-badge" class="badge" style="background:#f1f5f9;color:#475569;">DISCONNECTED</span>
+        </div>
+        <div class="hw-controls-group" style="margin-top:8px;">
+          <label class="form-label" for="hw-ip-input">ESP8266 / ESP32 IP Address</label>
+          <div class="input-with-action" style="margin-top:4px;">
+            <input type="text" id="hw-ip-input" class="text-input" placeholder="192.168.4.1" value="">
+            <button id="btn-hw-connect" class="btn btn-primary" onclick="hwConnect()">Connect</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button id="btn-hw-test" class="btn btn-sm btn-subtle" onclick="hwTestConnection()">Test Link</button>
+            <button id="btn-hw-reconnect" class="btn btn-sm btn-subtle" onclick="hwReconnect()" disabled>Reconnect</button>
+            <button id="btn-hw-disconnect" class="btn btn-sm btn-subtle" onclick="hwDisconnect()" disabled>Disconnect</button>
+          </div>
+        </div>
+        <div class="error-msg" id="hw-error-msg" style="display:none;margin-top:10px;"></div>
+        <div class="meta-text" id="hw-last-seen" style="margin-top:10px;">Enter device IP to take over OLED for Project 12.</div>
+      </div>
+
+      <!-- Quick Preset Messages -->
+      <div class="card">
+        <span class="card-title">Quick Notice Presets</span>
+        <div class="btn-group" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+          <button class="btn btn-sm btn-subtle" onclick="applyPreset('WELCOME TO TECHIOTWARRIORS LAB')">Lab Welcome Banner</button>
+          <button class="btn btn-sm btn-subtle" onclick="applyPreset('IoT WORKSHOP IN PROGRESS — ROOM 102')">Workshop Schedule</button>
+          <button class="btn btn-sm btn-subtle" onclick="applyPreset('SYSTEM MAINTENANCE AT 05:00 PM')">Maintenance Alert</button>
+          <button class="btn btn-sm btn-subtle" onclick="applyPreset('QUIET ZONE')">Short Static Notice</button>
+        </div>
+      </div>
+
+      <!-- Broadcast History -->
+      <div class="card">
+        <div class="card-header-row">
+          <span class="card-title">Notice Dispatch History</span>
+          <button class="btn btn-sm btn-subtle" onclick="clearNoticeHistory()">Clear</button>
+        </div>
+        <div id="notice-history-list" class="event-list" style="max-height:200px;overflow-y:auto;margin-top:10px;">
+          <div class="event-empty">No notices dispatched yet.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Hardware Setup Modal -->
+  <div class="modal-overlay" id="hw-modal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="card-title">Hardware Setup — Project 12: Digital Notice Board</h3>
+        <button class="btn btn-sm btn-subtle" data-modal-close>&times;</button>
+      </div>
+      <div style="font-size:0.9rem;color:var(--text-secondary);line-height:1.7;">
+        <p><strong>Components:</strong> ESP8266 NodeMCU (or ESP32 DevKit), 0.96" SSD1306 128&times;64 I&sup2;C OLED Display.</p>
+        <p><strong>I&sup2;C Bus Pinout:</strong></p>
+        <ul style="margin-left:18px;margin-bottom:10px;">
+          <li>OLED VCC &rarr; 3.3V</li>
+          <li>OLED GND &rarr; GND</li>
+          <li>OLED SCL &rarr; ESP8266 <strong>D1 (GPIO 5)</strong> / ESP32 <strong>GPIO 22</strong></li>
+          <li>OLED SDA &rarr; ESP8266 <strong>D2 (GPIO 4)</strong> / ESP32 <strong>GPIO 21</strong></li>
+        </ul>
+        <p><strong>Firmware:</strong> Flash <code>firmware/techiot_unified_lab/techiot_unified_lab.ino</code> (or standalone <code>firmware/digital_notice/digital_notice.ino</code>) with <code>Adafruit_SSD1306</code>, <code>Adafruit_GFX</code>, and <code>ArduinoJson</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../shared/js/utilities.js"></script>
+  <script src="../../shared/js/common-ui.js"></script>
+  <script src="../../shared/js/hardware-config.js"></script>
+  <script src="../../shared/js/networking.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

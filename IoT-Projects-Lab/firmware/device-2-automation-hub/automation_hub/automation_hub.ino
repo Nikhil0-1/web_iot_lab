@@ -157,12 +157,12 @@ void updateOledTelemetry() {
 
     display.setCursor(0, 29);
     display.print(F("PWM Duty: "));
-    display.print(actuatorManager.state.pwmDuty);
+    display.print(actuatorManager.state.fanPwmDuty);
     display.print(F("/1023"));
 
     display.setCursor(0, 41);
     display.print(F("Servo: "));
-    display.print(actuatorManager.state.servoAngle);
+    display.print(actuatorManager.state.servoAngleDeg);
     display.print(F(" deg"));
   }
   else {
