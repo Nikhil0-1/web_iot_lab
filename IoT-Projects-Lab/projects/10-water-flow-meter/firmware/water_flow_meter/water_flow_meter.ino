@@ -1,157 +1,170 @@
-/*
- * IoT PROJECTS LAB — Project 06: Water Flow Meter
- * ESP8266 NodeMCU Firmware with Hall-Effect Flow Sensor & REST API
- *
- * Board: NodeMCU 1.0 (ESP-12E Module)
+/**
+ * TECH IOT WARRIORS — PROJECT 10: WATER FLOW METER (Standalone + Smart OLED)
+ * Real Hall-effect interrupt pulse metering + SSD1306 128x64 OLED.
+ * Supports ESP8266 NodeMCU & ESP32 DevKit.
  */
+#if defined(ESP8266)
+  #include <ESP8266WiFi.h>
+  #include <ESP8266WebServer.h>
+  ESP8266WebServer server(80);
+  #define PIN_FLOW_PULSE 14 // D5 (GPIO14) — avoids I2C OLED D1/D2
+  #define PIN_OLED_SDA 4    // D2 (GPIO4)
+  #define PIN_OLED_SCL 5    // D1 (GPIO5)
+#elif defined(ESP32)
+  #include <WiFi.h>
+  #include <WebServer.h>
+  WebServer server(80);
+  #define PIN_FLOW_PULSE 27
+  #define PIN_OLED_SDA 21
+  #define PIN_OLED_SCL 22
+#endif
 
-#include <ESP8266WiFi.h>
-#include <ESP8266WebServer.h>
+#include <ArduinoJson.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
 
-const char* ssid = "YOUR_WIFI_SSID";
-const char* password = "YOUR_WIFI_PASSWORD";
-const char* ap_ssid = "ESP8266-FlowMeter-AP";
-const char* ap_password = "password123";
+const char* WIFI_SSID = "YOUR_WIFI_SSID";
+const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
+const char* AP_SSID   = "TechIoTW_Flow10";
+const char* AP_PASS   = "tech123456";
 
-#define FLOW_SENSOR_PIN 4 // D2 (GPIO4)
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+volatile unsigned long g_flowPulses = 0;
+unsigned long lastSampleMs = 0;
+unsigned long lastPulseSnap = 0;
+float flowCalFactor = 7.5f;
+float flowRateLpm = 0.0f;
+float totalLiters = 0.0f;
+float freqHz = 0.0f;
+bool oledReady = false;
+bool dashboardActive = false;
+unsigned long lastHeartbeatMs = 0;
+uint8_t animStep = 0;
+String activeIp = "192.168.4.1";
 
-const char* DEVICE_ID = "esp8266-flow-01";
-const char* PROJECT_ID = "water-flow-meter";
-const char* FIRMWARE_VER = "1.0.0";
+void IRAM_ATTR onFlowPulse() { g_flowPulses++; }
 
-ESP8266WebServer server(80);
-
-volatile unsigned long pulseCounter = 0;
-unsigned long totalPulses = 0;
-float flowRateLpm = 0.0;
-float totalLiters = 0.0;
-unsigned long lastCalcTime = 0;
-const float CALIBRATION_FACTOR = 7.5; // pulses per second per L/min
-
-// Interrupt service routine
-void ICACHE_RAM_ATTR onFlowPulse() {
-  pulseCounter++;
+void addCors() {
+  server.sendHeader(F("Access-Control-Allow-Origin"), F("*"));
+  server.sendHeader(F("Access-Control-Allow-Methods"), F("GET, POST, OPTIONS"));
+  server.sendHeader(F("Access-Control-Allow-Headers"), F("Content-Type, Accept, X-Requested-With"));
+  server.sendHeader(F("Access-Control-Allow-Private-Network"), F("true"));
 }
 
-void sendCORSHeaders() {
-  server.sendHeader("Access-Control-Allow-Origin", "*");
-  server.sendHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  server.sendHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
-}
+void drawOled() {
+  if (!oledReady) return;
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setTextWrap(false);
 
-void handleOptions() {
-  sendCORSHeaders();
-  server.send(204);
-}
+  if (!dashboardActive) {
+    display.setCursor(18, 4);
+    display.print(F("TechIoTWarriors"));
+    display.drawLine(0, 15, 127, 15, SSD1306_WHITE);
+    display.setCursor(10, 22);
+    display.print(F("Device IP Address"));
+    display.drawRoundRect(4, 33, 120, 15, 3, SSD1306_WHITE);
+    display.setCursor(10, 37);
+    display.print(activeIp);
+    display.setCursor(2, 54);
+    display.print(F("Waiting for Dashboard."));
+    display.display();
+    return;
+  }
 
-void handleHealth() {
-  sendCORSHeaders();
-  String json = "{\"status\":\"ok\",\"uptimeSeconds\":" + String(millis() / 1000) + ",\"freeHeap\":" + String(ESP.getFreeHeap()) + "}";
-  server.send(200, "application/json", json);
-}
+  display.setCursor(2, 1);
+  display.print(F("TechIoTWarriors"));
+  display.setCursor(106, 1);
+  display.print(F("P10"));
+  display.drawLine(0, 11, 127, 11, SSD1306_WHITE);
 
-void handleDevice() {
-  sendCORSHeaders();
-  String json = "{";
-  json += "\"deviceId\":\"" + String(DEVICE_ID) + "\",";
-  json += "\"projectId\":\"" + String(PROJECT_ID) + "\",";
-  json += "\"firmwareVersion\":\"" + String(FIRMWARE_VER) + "\",";
-  json += "\"sensorType\":\"YF-S201 Hall Flow Sensor\"";
-  json += "}";
-  server.send(200, "application/json", json);
-}
+  for (int x = (animStep % 12) - 12; x < 126; x += 12) {
+    if (x >= 0 && x < 120) display.drawLine(x, 16, x + 5, 16, SSD1306_WHITE);
+  }
+  display.setCursor(2, 22);
+  display.print(F("Flow : "));
+  display.print(flowRateLpm, 2);
+  display.print(F(" L/m"));
+  display.setCursor(2, 33);
+  display.print(F("Total: "));
+  display.print(totalLiters, 2);
+  display.print(F(" L"));
+  display.setCursor(2, 43);
+  display.print(F("K-Cal: "));
+  display.print(flowCalFactor, 1);
 
-void handleReadings() {
-  sendCORSHeaders();
-  String json = "{";
-  json += "\"deviceId\":\"" + String(DEVICE_ID) + "\",";
-  json += "\"projectId\":\"" + String(PROJECT_ID) + "\",";
-  json += "\"mode\":\"hardware\",";
-  json += "\"timestamp\":" + String(millis() / 1000) + ",";
-  json += "\"sensorStatus\":\"ok\",";
-  json += "\"readings\":{";
-  json += "\"flowRateLpm\":" + String(flowRateLpm, 2) + ",";
-  json += "\"totalLiters\":" + String(totalLiters, 2) + ",";
-  json += "\"pulseCount\":" + String(totalPulses);
-  json += "}";
-  json += "}";
-  server.send(200, "application/json", json);
-}
-
-void handleConfig() {
-  sendCORSHeaders();
-  String json = "{\"calibrationFactor\":7.5}";
-  server.send(200, "application/json", json);
+  display.drawLine(0, 52, 127, 52, SSD1306_WHITE);
+  display.setCursor(2, 55);
+  display.print(activeIp);
+  display.display();
 }
 
 void setup() {
   Serial.begin(115200);
-  pinMode(FLOW_SENSOR_PIN, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(FLOW_SENSOR_PIN), onFlowPulse, FALLING);
+  Wire.begin(PIN_OLED_SDA, PIN_OLED_SCL);
+  oledReady = display.begin(SSD1306_SWITCHCAPVCC, 0x3C) || display.begin(SSD1306_SWITCHCAPVCC, 0x3D);
+  pinMode(PIN_FLOW_PULSE, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PIN_FLOW_PULSE), onFlowPulse, RISING);
 
   WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid, password);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  int tries = 0;
+  while (WiFi.status() != WL_CONNECTED && tries < 20) { delay(350); tries++; }
+  if (WiFi.status() == WL_CONNECTED) activeIp = WiFi.localIP().toString();
+  else { WiFi.mode(WIFI_AP); WiFi.softAP(AP_SSID, AP_PASS); activeIp = WiFi.softAPIP().toString(); }
+  drawOled();
 
-  int attempts = 0;
-  while (WiFi.status() != WL_CONNECTED && attempts < 12) {
-    delay(500);
-    Serial.print(".");
-    attempts++;
-  }
-
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.println("\nWi-Fi Connected: http://" + WiFi.localIP().toString());
-  } else {
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP(ap_ssid, ap_password);
-    Serial.println("\nAP Started: http://" + WiFi.softAPIP().toString());
-  }
-
-  server.on("/api/health", HTTP_GET, handleHealth);
-  server.on("/api/device", HTTP_GET, handleDevice);
-  server.on("/api/readings", HTTP_GET, handleReadings);
-  server.on("/api/config", HTTP_GET, handleConfig);
-
-  server.on("/api/health", HTTP_OPTIONS, handleOptions);
-  server.on("/api/device", HTTP_OPTIONS, handleOptions);
-  server.on("/api/readings", HTTP_OPTIONS, handleOptions);
-  server.on("/api/config", HTTP_OPTIONS, handleOptions);
-
-  
-  server.on("/api/command", HTTP_OPTIONS, []() {
-    setCorsHeaders();
-    server.send(204);
+  server.onNotFound([]() {
+    if (server.method() == HTTP_OPTIONS) { addCors(); server.send(204); }
+    else { addCors(); server.send(404, F("application/json"), F("{\"error\":\"Not found\"}")); }
   });
-  server.on("/api/command", HTTP_POST, []() {
-    setCorsHeaders();
-    server.send(200, "application/json", "{\"success\":true,\"message\":\"Command acknowledged\"}");
+  server.on(F("/api/health"), HTTP_GET, []() { addCors(); server.send(200, F("application/json"), "{\"status\":\"ok\",\"ip\":\"" + activeIp + "\"}"); });
+  server.on(F("/api/device"), HTTP_GET, []() { addCors(); server.send(200, F("application/json"), "{\"deviceId\":\"techiot-p10\",\"ip\":\"" + activeIp + "\",\"supportedProjects\":[\"10-water-flow-meter\",\"10\",\"water-flow-meter\"]}"); });
+  server.on(F("/api/project/select"), HTTP_POST, []() { addCors(); dashboardActive = true; lastHeartbeatMs = millis(); drawOled(); server.send(200, F("application/json"), F("{\"success\":true,\"activeProject\":10}")); });
+  server.on(F("/api/project/disconnect"), HTTP_POST, []() { addCors(); dashboardActive = false; drawOled(); server.send(200, F("application/json"), F("{\"success\":true,\"activeProject\":0}")); });
+  server.on(F("/api/readings"), HTTP_GET, []() {
+    addCors(); dashboardActive = true; lastHeartbeatMs = millis();
+    JsonDocument doc;
+    doc["projectId"] = "10-water-flow-meter";
+    doc["sensorStatus"] = "ok";
+    JsonObject r = doc["readings"].to<JsonObject>();
+    r["flowRateLpm"] = flowRateLpm;
+    r["totalLiters"] = totalLiters;
+    r["pulseCount"] = g_flowPulses;
+    r["frequencyHz"] = freqHz;
+    r["calibrationFactor"] = flowCalFactor;
+    String out; serializeJson(doc, out);
+    server.send(200, F("application/json"), out);
   });
-
+  server.on(F("/api/command"), HTTP_POST, []() {
+    addCors();
+    JsonDocument doc;
+    if (deserializeJson(doc, server.arg("plain"))) { server.send(400, F("application/json"), F("{\"error\":\"Invalid JSON\"}")); return; }
+    if (!doc["flowCalFactor"].isNull()) flowCalFactor = constrain(doc["flowCalFactor"].as<float>(), 0.5f, 100.0f);
+    if (String((const char*)(doc["command"] | "")) == "flow_reset") {
+      noInterrupts(); g_flowPulses = 0; lastPulseSnap = 0; interrupts();
+      totalLiters = 0.0f;
+    }
+    server.send(200, F("application/json"), F("{\"success\":true}"));
+  });
   server.begin();
-  lastCalcTime = millis();
 }
 
 void loop() {
   server.handleClient();
-
   unsigned long now = millis();
-  unsigned long elapsed = now - lastCalcTime;
-  if (elapsed >= 1000) {
-    // Atomically read and reset pulse counter
-    noInterrupts();
-    unsigned long pulses = pulseCounter;
-    pulseCounter = 0;
-    interrupts();
-
-    totalPulses += pulses;
-
-    // Flow Rate (L/min) = (pulses / duration_sec) / CALIBRATION_FACTOR
-    float seconds = elapsed / 1000.0;
-    flowRateLpm = (pulses / seconds) / CALIBRATION_FACTOR;
-
-    // Cumulative Volume = pulses / 450 (since 7.5 * 60 = 450 pulses per liter)
-    totalLiters += (pulses / (CALIBRATION_FACTOR * 60.0));
-
-    lastCalcTime = now;
+  if (now - lastSampleMs >= 1000) {
+    lastSampleMs = now;
+    noInterrupts(); unsigned long cur = g_flowPulses; interrupts();
+    unsigned long delta = cur - lastPulseSnap;
+    lastPulseSnap = cur;
+    freqHz = (float)delta;
+    flowRateLpm = freqHz / max(0.5f, flowCalFactor);
+    totalLiters += flowRateLpm / 60.0f;
+    if (flowRateLpm > 0.05f) animStep += 3;
+    drawOled();
   }
+  if (dashboardActive && now - lastHeartbeatMs > 15000) { dashboardActive = false; drawOled(); }
 }

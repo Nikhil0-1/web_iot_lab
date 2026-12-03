@@ -1,7 +1,6 @@
 /**
- * Project 06 — Water Flow Meter Simulation
+ * Project 10 — Water Flow Meter Simulation Engine
  */
-
 class WaterFlowSimulation {
   constructor(config, onDataCallback) {
     this.config = config || window.WaterFlowConfig;
@@ -13,13 +12,21 @@ class WaterFlowSimulation {
     this.totalPulses = 6400;
     this.scenario = 'nominal';
     this.manualOverride = false;
+    this.calibrationFactor = (this.config && this.config.calibrationFactor) || 7.5;
 
     this.engine = new SimulationEngine({
-      name: 'Water Flow Sim',
+      name: 'Water Flow 10 Sim',
       intervalMs: 1000,
       generator: (scenario, tick) => this.generateStep(scenario, tick),
       onTick: (data) => this.onData(data)
     });
+  }
+
+  setCalibrationFactor(k) {
+    const num = Number(k);
+    if (!isNaN(num) && num >= 0.5 && num <= 100) {
+      this.calibrationFactor = num;
+    }
   }
 
   setScenario(name, snap = false) {
@@ -28,7 +35,7 @@ class WaterFlowSimulation {
 
     if (name === 'stagnant') this.targetFlow = 0.0;
     else if (name === 'low') this.targetFlow = 3.2;
-    else if (name === 'nominal') this.targetFlow = 8.5;
+    else if (name === 'nominal' || name === 'medium') this.targetFlow = 8.5;
     else if (name === 'high') this.targetFlow = 22.0;
     else if (name === 'fault') this.targetFlow = -1;
 
@@ -43,6 +50,11 @@ class WaterFlowSimulation {
     this.currentFlow = Number(val);
   }
 
+  resetTotalizer() {
+    this.totalLiters = 0.0;
+    this.totalPulses = 0;
+  }
+
   generateStep(scenario, tick) {
     if (this.scenario === 'fault') {
       return {
@@ -54,22 +66,21 @@ class WaterFlowSimulation {
           flowRateLpm: null,
           totalLiters: null,
           pulseCount: null,
+          frequencyHz: null,
           flowState: 'Fault'
         }
       };
     }
 
     const diff = this.targetFlow - this.currentFlow;
-    const noise = this.targetFlow > 0 ? (Math.random() - 0.5) * 0.3 : 0;
-    this.currentFlow = Math.max(0, this.currentFlow + diff * 0.18 + noise);
+    const noise = this.targetFlow > 0 ? (Math.random() - 0.5) * 0.28 : 0;
+    this.currentFlow = Math.max(0, this.currentFlow + diff * 0.25 + noise);
 
-    const lpm = Math.round(this.currentFlow * 10) / 10;
+    const lpm = Math.round(this.currentFlow * 100) / 100;
+    const freqHz = Math.round(lpm * this.calibrationFactor * 10) / 10;
 
-    // Accumulate total volume: flow per second = LPM / 60
-    const litersThisSec = lpm / 60.0;
-    this.totalLiters += litersThisSec;
-    const pulsesThisSec = Math.round(lpm * this.config.calibrationFactor);
-    this.totalPulses += pulsesThisSec;
+    this.totalLiters += lpm / 60.0;
+    this.totalPulses += Math.round(freqHz);
 
     let state = 'Nominal Flow';
     if (lpm <= this.config.thresholds.zeroFlowMax) state = 'No Flow (Stopped)';
@@ -82,8 +93,10 @@ class WaterFlowSimulation {
       sensorStatus: 'ok',
       readings: {
         flowRateLpm: lpm,
-        totalLiters: Math.round(this.totalLiters * 100) / 100,
+        totalLiters: Math.round(this.totalLiters * 1000) / 1000,
         pulseCount: this.totalPulses,
+        frequencyHz: freqHz,
+        calibrationFactor: this.calibrationFactor,
         flowState: state
       }
     };
@@ -98,13 +111,12 @@ class WaterFlowSimulation {
     this.targetFlow = 8.5;
     this.totalLiters = 0.0;
     this.totalPulses = 0;
-    this.scenario = 'nominal';
-    this.manualOverride = false;
-    this.engine.reset();
   }
-  setSpeed(speed) { this.engine.setSpeed(speed); }
 }
 
 if (typeof window !== 'undefined') {
   window.WaterFlowSimulation = WaterFlowSimulation;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = WaterFlowSimulation;
 }

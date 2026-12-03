@@ -47,10 +47,10 @@ const HardwareConfig = {
       pinout: {
         'A0 (ADC0)': 'Internal ADC — LDR Light Divider (10kΩ pull-down) or MUX input',
         'D0 (GPIO 16)': 'Ultrasonic Shared Trigger (Projects 01 & 09)',
-        'D1 (GPIO 5)': 'I2C SCL (ADS1115 ADC @ 0x48 & MPU-6050 IMU @ 0x68)',
-        'D2 (GPIO 4)': 'I2C SDA (ADS1115 ADC @ 0x48 & MPU-6050 IMU @ 0x68)',
+        'D1 (GPIO 5)': 'I2C SCL (SSD1306 OLED @ 0x3C for Project 12, ADS1115 @ 0x48)',
+        'D2 (GPIO 4)': 'I2C SDA (SSD1306 OLED @ 0x3C for Project 12, ADS1115 @ 0x48)',
         'D3 (GPIO 0)': 'Ultrasonic Radar Echo #1 (via 1k/2k voltage divider)',
-        'D4 (GPIO 2)': 'SW-420 Vibration Sensor Digital Output',
+        'D4 (GPIO 2)': 'Radar SG90 Servo PWM Output (Project 01)',
         'D5 (GPIO 14)': 'YF-S201 Flow Sensor Pulse Signal (Hardware Interrupt)',
         'D6 (GPIO 12)': 'DS18B20 1-Wire Digital Temperature Data',
         'D7 (GPIO 13)': 'DHT22 Digital Temperature & Humidity Data',

@@ -889,7 +889,7 @@
             </div>
             <div class="sensor-spec-item">
               <span class="spec-label">Interface Pins</span>
-              <span class="spec-val">Digital D2 (GPIO 4)</span>
+              <span class="spec-val">D5 (GPIO 14) + I2C OLED</span>
             </div>
             <div class="sensor-spec-item">
               <span class="spec-label">Telemetry Metrics</span>
@@ -2177,7 +2177,7 @@
   },
   "modal-p10": {
     "title": "Project 10: Water Flow Meter Setup",
-    "content": "<p><strong>Hardware:</strong> NodeMCU ESP8266, YF-S201 Hall-Effect Flow Sensor.</p><p><strong>Wiring:</strong> Red &rarr; VIN (5V), Black &rarr; GND, Yellow (Pulse) &rarr; D2 (GPIO4).</p><p><strong>Firmware:</strong> Open <code>projects/10-water-flow-meter/firmware/water_flow_meter.ino</code> in Arduino IDE.</p>"
+    "content": "<p><strong>Hardware:</strong> ESP8266 NodeMCU or ESP32 DevKit, YF-S201 Hall-Effect Flow Sensor, 0.96\" SSD1306 OLED.</p><p><strong>Wiring:</strong> Red &rarr; 5V, Black &rarr; GND, Yellow (Pulse) &rarr; D5 (GPIO14) / GPIO27; OLED SCL &rarr; D1, SDA &rarr; D2.</p><p><strong>Firmware:</strong> Flash <code>firmware/techiot_unified_lab/techiot_unified_lab.ino</code> or <code>projects/10-water-flow-meter/firmware/water_flow_meter/water_flow_meter.ino</code>.</p>"
   },
   "modal-p11": {
     "title": "Project 11: TDS Water Quality Monitor Setup",
