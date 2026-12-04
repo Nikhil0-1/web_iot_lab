@@ -39,6 +39,8 @@ struct ActiveTelemetry {
   int warmupRemSec;
   float gasPpm;
   bool gasAlarm;
+  bool flameDetected;
+  int smokeThresholdPpm;
   float ldrPercent;
   float ldrLux;
   float tdsPpm;
@@ -127,6 +129,7 @@ public:
   void setDustbinLid(bool open);
   void setDoorLock(bool unlocked);
   void resetVisitors();
+  void setSmokeThreshold(int ppm);
 
   void serializeProjectReadings(uint8_t projectNum, JsonObject& root) const;
 

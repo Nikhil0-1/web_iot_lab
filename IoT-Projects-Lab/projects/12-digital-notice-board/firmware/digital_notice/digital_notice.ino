@@ -65,7 +65,7 @@ void recalcMetrics() {
     else if (textAlign == "right") textX = max(2, SCREEN_WIDTH - measuredWidth - 2);
     else textX = max(2, (SCREEN_WIDTH - measuredWidth) / 2);
   } else {
-    textX = SCREEN_WIDTH;
+    textX = 12;
   }
 }
 

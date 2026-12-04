@@ -867,33 +867,33 @@
         </div>
       </div>
 
-      <!-- PROJECT 10: Water Flow Meter -->
-      <div class="card project-card theme-water-flow" data-category="cat-a fluid" data-name="water flow meter yfs201 hall effect pulse volume rate">
+      <!-- PROJECT 10: Fire & Smoke Alert -->
+      <div class="card project-card theme-gas-leak" data-category="cat-a safety" data-name="fire smoke alert flame mq2 gas buzzer safety alarm">
         <div>
           <div class="project-header">
             <div class="project-avatar">
-              <span style="font-weight:800; font-size:1.1rem; color:var(--theme-accent-dark, #0284c7);">10</span>
+              <span style="font-weight:800; font-size:1.1rem; color:#ef4444;">10</span>
             </div>
             <div class="project-titles">
               <div class="project-num">Project 10</div>
-              <h2 class="project-name">Water Flow Meter</h2>
+              <h2 class="project-name">Fire &amp; Smoke Alert</h2>
             </div>
           </div>
           <p class="project-desc">
-            Hydraulic flow telemetry using Hall-effect magnetic pulses with real-time discharge rate (L/min) and total volume accumulation.
+            Dual-channel optical flame phototransistor and MQ-2 smoke particle detector with configurable PPM alarm threshold, buzzer trigger, and live OLED alert.
           </p>
           <div class="sensor-spec-box">
             <div class="sensor-spec-item">
               <span class="spec-label">Primary Hardware</span>
-              <span class="spec-val">YF-S201 Hall-Effect Sensor</span>
+              <span class="spec-val">IR Flame Sensor + MQ-2 Smoke</span>
             </div>
             <div class="sensor-spec-item">
               <span class="spec-label">Interface Pins</span>
-              <span class="spec-val">D5 (GPIO 14) + I2C OLED</span>
+              <span class="spec-val">D6 (Flame), A0 (MQ-2) + I2C OLED</span>
             </div>
             <div class="sensor-spec-item">
               <span class="spec-label">Telemetry Metrics</span>
-              <span class="spec-val">Flow Rate (L/min) & Cumulative Volume</span>
+              <span class="spec-val">Smoke PPM, Flame Detect &amp; Siren Alarm</span>
             </div>
           </div>
           <div class="project-badges">
@@ -902,7 +902,7 @@
           </div>
         </div>
         <div class="card-actions">
-          <a href="projects/10-water-flow-meter/index.html" class="btn btn-primary">Open Dashboard</a>
+          <a href="projects/10-fire-smoke-alert/index.html" class="btn btn-primary">Open Dashboard</a>
           <button class="btn btn-subtle" data-modal-open="modal-p10">Setup</button>
         </div>
       </div>
@@ -2176,8 +2176,8 @@
     "content": "<p><strong>Hardware:</strong> NodeMCU ESP8266, HC-SR04 Sensor, 1k&Omega; & 2k&Omega; resistors.</p><p><strong>Wiring:</strong> Trig &rarr; D1 (GPIO5), Echo &rarr; 1k/2k divider &rarr; D2 (GPIO4).</p><p><strong>Firmware:</strong> Open <code>projects/09-water-level-monitor/firmware/water_level_monitor.ino</code> in Arduino IDE.</p>"
   },
   "modal-p10": {
-    "title": "Project 10: Water Flow Meter Setup",
-    "content": "<p><strong>Hardware:</strong> ESP8266 NodeMCU or ESP32 DevKit, YF-S201 Hall-Effect Flow Sensor, 0.96\" SSD1306 OLED.</p><p><strong>Wiring:</strong> Red &rarr; 5V, Black &rarr; GND, Yellow (Pulse) &rarr; D5 (GPIO14) / GPIO27; OLED SCL &rarr; D1, SDA &rarr; D2.</p><p><strong>Firmware:</strong> Flash <code>firmware/techiot_unified_lab/techiot_unified_lab.ino</code> or <code>projects/10-water-flow-meter/firmware/water_flow_meter/water_flow_meter.ino</code>.</p>"
+    "title": "Project 10: Fire & Smoke Alert Setup",
+    "content": "<p><strong>Hardware:</strong> ESP8266 NodeMCU or ESP32 DevKit, IR Flame Sensor, MQ-2 Smoke Sensor, Active Buzzer, 0.96\" SSD1306 OLED.</p><p><strong>Wiring:</strong> MQ-2 A0 &rarr; A0 / GPIO34, Flame D0 &rarr; D6 (GPIO12) / GPIO27, Buzzer &rarr; D5 (GPIO14), OLED SCL &rarr; D1, SDA &rarr; D2.</p><p><strong>Firmware:</strong> Flash <code>firmware/techiot_unified_lab/techiot_unified_lab.ino</code> or <code>projects/10-fire-smoke-alert/firmware/fire_smoke_alert/fire_smoke_alert.ino</code>.</p>"
   },
   "modal-p11": {
     "title": "Project 11: TDS Water Quality Monitor Setup",

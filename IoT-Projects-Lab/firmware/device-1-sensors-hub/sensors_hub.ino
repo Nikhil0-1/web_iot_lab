@@ -1,27 +1,12 @@
 /**
  * =============================================================================
- * TECH IOT WARRIORS — DEVICE 1: SENSORS & MONITORING HUB
+ * TECH IOT WARRIORS — DEVICE 1: SENSORS & MONITORING HUB (SMART OLED EDITION)
  * IoT Projects Lab (Projects 01 to 12)
  *
- * Board: ESP8266 NodeMCU v2 / v3 (ESP-12E / ESP-12F)
- * Supported Projects:
- *   01. TERRASCAN X ELITE — HC-SR04 Ultrasonic Radar with Azimuth Servo
- *   02. RAINWATCH AI — Rain Detection & Intensity Gauging
- *   03. TerraIQ — Capacitive Soil Moisture Monitoring
- *   04. ATMOS AI — DHT22 Environmental Climate Station
- *   05. Smart Air Quality Monitor — MQ-135 Gas Telemetry
- *   06. Gas Leakage Detector — MQ-2 Flammable Gas Warning
- *   07. LDR Light Intensity Monitor — Photoresistor Sensing
- *   08. Digital Thermometer — DS18B20 OneWire Sensor
- *   09. Water Level Monitor — Overhead Ultrasonic Headspace
- *   10. Water Flow Meter — YF-S201 Hall-Effect Pulse Meter
- *   11. TDS Water Quality Monitor — Analog TDS Dissolved Solids
- *   12. Vibration & Tilt Monitor — MPU-6050 6-Axis IMU & SW-420
- *
- * Integrated Display:
- *   0.96 inch SSD1306 I2C OLED (128x64) on D2 (SDA) and D1 (SCL)
- *   Startup IP splash screen (4 seconds) + Live multi-project rotating dashboard
- *   Branding: TechIoTWarriors
+ * Integrated 0.96" SSD1306 I2C OLED (128x64, D1 SCL / D2 SDA):
+ *   - Boot animation -> Startup IP Splash -> Idle ("Waiting for Dashboard...")
+ *   - Exclusive single-project live telemetry + animation upon dashboard IP connect
+ *   - Clean automatic return to Waiting + IP screen on disconnect or timeout
  * =============================================================================
  */
 
@@ -30,6 +15,7 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <math.h>
 #include "config.h"
 #include "pin_config.h"
 #include "calibration.h"
@@ -46,8 +32,43 @@
 
 static Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 static bool oledReady = false;
-static unsigned long lastOledPageSwitch = 0;
-static uint8_t oledPage = 0;
+static unsigned long lastOledRedrawMs = 0;
+static unsigned long lastMarqueeMs = 0;
+static uint8_t oledAnimFrame = 0;
+static uint8_t prevRenderedProj = 255;
+
+// Shared Smart OLED Session & Notice State (used by web_api.cpp)
+uint8_t g_dev1ActiveProject = 0;
+String g_dev1ActiveClientId = "";
+unsigned long g_dev1LastHeartbeatMs = 0;
+String g_dev1NoticeMsg = "TECH IOT WARRIORS: P12 READY";
+int g_dev1NoticeSpeed = 2;
+int g_dev1NoticeFont = 2;
+String g_dev1NoticeAlign = "center";
+bool g_dev1NoticeDirty = true;
+int g_dev1SmokeThreshold = 300;
+
+static int dev1NoticeX = 12;
+static int dev1NoticeW = 0;
+static bool dev1NoticeIsLong = false;
+
+static void recalcDev1Notice() {
+  if (!oledReady) return;
+  display.setTextSize(g_dev1NoticeFont);
+  display.setTextWrap(false);
+  int16_t x1, y1; uint16_t w, h;
+  display.getTextBounds(g_dev1NoticeMsg, 0, 0, &x1, &y1, &w, &h);
+  dev1NoticeW = (int)w;
+  dev1NoticeIsLong = (dev1NoticeW > 120);
+  if (!dev1NoticeIsLong || g_dev1NoticeSpeed == 0) {
+    if (g_dev1NoticeAlign == "left") dev1NoticeX = 2;
+    else if (g_dev1NoticeAlign == "right") dev1NoticeX = max(2, SCREEN_WIDTH - dev1NoticeW - 2);
+    else dev1NoticeX = max(2, (SCREEN_WIDTH - dev1NoticeW) / 2);
+  } else {
+    dev1NoticeX = 12;
+  }
+  g_dev1NoticeDirty = false;
+}
 
 void initOledDisplay() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
@@ -55,27 +76,23 @@ void initOledDisplay() {
 
   if (display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR_1) || display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR_2)) {
     oledReady = true;
-    display.clearDisplay();
-    display.setTextColor(SSD1306_WHITE);
-    display.setTextWrap(false);
-
-    // Boot Banner with TechIoTWarriors
-    display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
-    display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-    display.setTextSize(1);
-    display.setCursor(18, 3);
-    display.print(F("TechIoTWarriors"));
-
-    display.setTextColor(SSD1306_WHITE);
-    display.setCursor(4, 20);
-    display.print(F("DEV 1: SENSORS HUB"));
-    display.setCursor(4, 34);
-    display.print(F("Projects: 01 to 12"));
-    display.setCursor(4, 48);
-    display.print(F("Connecting Wi-Fi..."));
-    display.display();
+    for (int pct = 20; pct <= 100; pct += 20) {
+      display.clearDisplay();
+      display.setTextWrap(false);
+      display.drawRoundRect(2, 2, 124, 60, 4, SSD1306_WHITE);
+      display.setTextColor(SSD1306_WHITE);
+      display.setTextSize(1);
+      display.setCursor(19, 12);
+      display.print(F("TechIoTWarriors"));
+      display.setCursor(22, 25);
+      display.print(F("Sensors Lab P01-12"));
+      display.drawRoundRect(16, 40, 96, 10, 2, SSD1306_WHITE);
+      display.fillRect(18, 42, map(pct, 0, 100, 0, 92), 6, SSD1306_WHITE);
+      display.display();
+      delay(90);
+    }
   } else {
-    Serial.println(F("[OLED] SSD1306 0.96\" OLED not detected on 0x3C/0x3D. Continuing headless."));
+    Serial.println(F("[OLED] SSD1306 0.96\" OLED not detected on 0x3C/0x3D."));
   }
 }
 
@@ -83,178 +100,215 @@ void displayStartupIp(const String& ip, bool isSta, int holdMs) {
   if (!oledReady) return;
   display.clearDisplay();
   display.setTextWrap(false);
-
-  // Top branding bar
-  display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
+  display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
   display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
   display.setTextSize(1);
-  display.setCursor(18, 3);
+  display.setCursor(19, 3);
   display.print(F("TechIoTWarriors"));
 
-  // IP Address Header
   display.setTextColor(SSD1306_WHITE);
-  display.setCursor(8, 18);
-  display.print(F("DEVICE IP ADDRESS:"));
-
-  // Prominent IP Box
-  display.drawRoundRect(2, 29, 124, 18, 3, SSD1306_WHITE);
-  display.setCursor(8, 34);
-  display.setTextSize(1);
+  display.setCursor(25, 17);
+  display.print(F("IoT Smart Lab"));
+  display.drawRoundRect(4, 28, 120, 17, 3, SSD1306_WHITE);
+  display.setCursor(10, 33);
+  display.print(F("IP: "));
   display.print(ip);
-
-  // Mode footer
   display.setCursor(6, 52);
-  display.print(isSta ? F("Mode: STA (WiFi Net)") : F("Mode: AP (Hotspot)"));
+  display.print(isSta ? F("Wi-Fi: STA Ready") : F("Wi-Fi: AP Hotspot"));
   display.display();
 
-  delay(holdMs);
+  unsigned long start = millis();
+  while (millis() - start < (unsigned long)holdMs) {
+    delay(40);
+    yield();
+  }
+}
+
+static void drawDev1Header(const char* badge) {
+  display.fillRect(0, 0, 128, 11, SSD1306_WHITE);
+  display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setTextWrap(false);
+  display.setCursor(3, 2);
+  display.print(F("TechIoTWarriors"));
+  display.setCursor(104, 2);
+  display.print(badge);
+  display.setTextColor(SSD1306_WHITE);
+}
+
+static void drawDev1Footer(const char* statusTag) {
+  display.drawLine(0, 52, 127, 52, SSD1306_WHITE);
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setTextWrap(false);
+  display.setCursor(2, 55);
+  display.print(wifiManager.getIpAddress());
+  display.setCursor(104, 55);
+  display.print(statusTag);
+}
+
+static void drawDev1ProjectAnim(uint8_t proj, uint8_t f) {
+  const int cx = 107;
+  const int cy = 32;
+  if (proj == 1) {
+    display.drawCircle(cx, cy + 8, 14, SSD1306_WHITE);
+    display.drawCircle(cx, cy + 8, ((f % 3) + 1) * 4, SSD1306_WHITE);
+    float ang = (f * 20 % 180) * 0.017453f;
+    display.drawLine(cx, cy + 8, cx + (int)(cos(ang) * 13), (cy + 8) - (int)(sin(ang) * 13), SSD1306_WHITE);
+  } else if (proj == 2) {
+    display.drawRoundRect(cx - 10, 16, 20, 7, 3, SSD1306_WHITE);
+    for (int i = 0; i < 3; i++) {
+      int dy = 26 + ((f * 3 + i * 7) % 18);
+      display.drawLine(cx - 7 + i * 7, dy, cx - 8 + i * 7, min(48, dy + 4), SSD1306_WHITE);
+    }
+  } else if (proj == 4 || proj == 8) {
+    display.drawRoundRect(cx - 4, 15, 8, 22, 3, SSD1306_WHITE);
+    display.fillCircle(cx, 41, 6, SSD1306_WHITE);
+    int h = 6 + ((f % 5) * 2);
+    display.fillRect(cx - 2, 36 - h, 4, h, SSD1306_WHITE);
+  } else if (proj == 7) {
+    display.fillCircle(cx, cy, 5, SSD1306_WHITE);
+    for (int a = 0; a < 8; a++) {
+      float rad = (a * 45 + (f % 2) * 22) * 0.017453f;
+      display.drawLine(cx + cos(rad) * 8, cy + sin(rad) * 8, cx + cos(rad) * 13, cy + sin(rad) * 13, SSD1306_WHITE);
+    }
+  } else if (proj == 10) {
+    int flk = (f % 4) - 2;
+    display.drawRect(89, 15, 36, 34, SSD1306_WHITE);
+    if (telemetryManager.data.mq2AlarmActive || telemetryManager.data.vibTriggered) {
+      display.fillTriangle(cx + flk, 17, cx - 10, 46, cx + 10, 46, SSD1306_WHITE);
+    } else {
+      display.drawTriangle(cx, 22, cx - 8, 45, cx + 8, 45, SSD1306_WHITE);
+      display.drawCircle(cx + (f % 3) - 1, 18, 2, SSD1306_WHITE);
+    }
+  } else {
+    display.drawRoundRect(cx - 12, 16, 24, 32, 3, SSD1306_WHITE);
+    display.drawCircle(cx, cy, 3 + (f % 7), SSD1306_WHITE);
+  }
 }
 
 void updateOledTelemetry() {
   if (!oledReady) return;
   unsigned long now = millis();
-  if (now - lastOledPageSwitch < 3500) return;
-  lastOledPageSwitch = now;
-  oledPage = (oledPage + 1) % 4;
 
+  if (g_dev1ActiveProject != 0 && (now - g_dev1LastHeartbeatMs > 15000)) {
+    g_dev1ActiveProject = 0;
+    g_dev1ActiveClientId = "";
+  }
+
+  if (g_dev1NoticeDirty) {
+    recalcDev1Notice();
+  }
+
+  if (g_dev1ActiveProject != prevRenderedProj) {
+    prevRenderedProj = g_dev1ActiveProject;
+    if (g_dev1ActiveProject == 12) recalcDev1Notice();
+    lastOledRedrawMs = 0;
+  }
+
+  if (g_dev1ActiveProject == 12) {
+    unsigned long mInt = (g_dev1NoticeSpeed >= 4) ? 28 : ((g_dev1NoticeSpeed == 1) ? 65 : 38);
+    if (dev1NoticeIsLong && g_dev1NoticeSpeed > 0 && (now - lastMarqueeMs >= mInt)) {
+      lastMarqueeMs = now;
+      dev1NoticeX -= g_dev1NoticeSpeed;
+      if (dev1NoticeX < -(dev1NoticeW + 8)) dev1NoticeX = SCREEN_WIDTH;
+    } else if (now - lastOledRedrawMs < 120) {
+      return;
+    }
+  } else {
+    unsigned long interval = (g_dev1ActiveProject == 0) ? 350 : 120;
+    if (now - lastOledRedrawMs < interval) return;
+  }
+
+  lastOledRedrawMs = now;
+  oledAnimFrame++;
   display.clearDisplay();
   display.setTextWrap(false);
 
-  // Top branding bar
-  display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
-  display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+  if (g_dev1ActiveProject == 0) {
+    drawDev1Header("LAB");
+    display.setTextSize(1);
+    display.setCursor(10, 16);
+    display.print(F("Device IP Address"));
+    display.drawRoundRect(4, 26, 120, 14, 2, SSD1306_WHITE);
+    display.setCursor(10, 29);
+    display.print(wifiManager.getIpAddress());
+    display.setCursor(4, 44);
+    display.print(F("Waiting for Dashboard"));
+    for (uint8_t i = 0; i < (oledAnimFrame % 4); i++) display.print('.');
+    drawDev1Footer(wifiManager.isApMode() ? "AP" : "STA");
+    display.display();
+    return;
+  }
+
+  char badge[6];
+  snprintf(badge, sizeof(badge), "P%02d", g_dev1ActiveProject);
+
+  if (g_dev1ActiveProject == 12) {
+    display.setTextSize(g_dev1NoticeFont);
+    display.setTextColor(SSD1306_WHITE);
+    int msgY = (g_dev1NoticeFont == 1) ? 28 : ((g_dev1NoticeFont == 3) ? 18 : 23);
+    display.setCursor(dev1NoticeX, msgY);
+    display.print(g_dev1NoticeMsg);
+    display.fillRect(0, 0, 128, 12, SSD1306_BLACK);
+    drawDev1Header(badge);
+    display.fillRect(0, 52, 128, 12, SSD1306_BLACK);
+    drawDev1Footer("LIVE");
+    display.display();
+    return;
+  }
+
+  drawDev1Header(badge);
+  const char* titles[12] = {
+    "RADAR SCAN", "RAINWATCH AI", "TERRAIQ SOIL", "ATMOS AI",
+    "AIR QUALITY", "GAS LEAK DET", "LIGHT LUX", "THERMOMETER",
+    "WATER LEVEL", "FIRE & SMOKE", "TDS QUALITY", "NOTICE BOARD"
+  };
   display.setTextSize(1);
-  display.setCursor(18, 3);
-  display.print(F("TechIoTWarriors"));
+  display.setCursor(2, 14);
+  display.print(titles[g_dev1ActiveProject - 1]);
+  display.drawLine(2, 23, 84, 23, SSD1306_WHITE);
 
-  display.setTextColor(SSD1306_WHITE);
-
-  if (oledPage == 0) {
-    // Page 0: Climate & Weather (P04 Atmos AI & P02 Rainwatch & P03 TerraIQ)
-    display.setCursor(0, 16);
-    display.print(F("CLIMATE & SOIL (P04)"));
-    display.drawLine(0, 25, 128, 25, SSD1306_WHITE);
-
-    display.setCursor(0, 29);
-    display.print(F("T:"));
-    display.print(telemetryManager.data.dhtTempC, 1);
-    display.print(F("C  H:"));
-    display.print(telemetryManager.data.dhtHumidityPct, 0);
-    display.print(F("%"));
-
-    display.setCursor(0, 41);
-    display.print(F("Rain:"));
-    display.print(telemetryManager.data.rainIntensityPct, 0);
-    display.print(F("% Soil:"));
-    display.print(telemetryManager.data.soilMoisturePct, 0);
-    display.print(F("%"));
-  }
-  else if (oledPage == 1) {
-    // Page 1: Gas Safety & Air Quality (P05 MQ-135 & P06 MQ-2)
-    display.setCursor(0, 16);
-    display.print(F("AIR & GAS (P05/P06)"));
-    display.drawLine(0, 25, 128, 25, SSD1306_WHITE);
-
-    display.setCursor(0, 29);
-    display.print(F("Air CO2: "));
-    display.print(telemetryManager.data.mq135Co2Ppm, 0);
-    display.print(F(" ppm"));
-
-    display.setCursor(0, 41);
-    display.print(F("Gas MQ2: "));
-    display.print(telemetryManager.data.mq2Ppm, 1);
-    display.print(telemetryManager.data.mq2AlarmActive ? F(" [WARN]") : F(" [OK]"));
-  }
-  else if (oledPage == 2) {
-    // Page 2: Sonar Radar & Light (P01 & P07)
-    display.setCursor(0, 16);
-    display.print(F("RADAR & LIGHT (P01)"));
-    display.drawLine(0, 25, 128, 25, SSD1306_WHITE);
-
-    display.setCursor(0, 29);
-    display.print(F("Radar: "));
-    display.print(telemetryManager.data.radarDistanceCm, 1);
-    display.print(F(" cm"));
-
-    display.setCursor(0, 41);
-    display.print(F("Deg:"));
-    display.print((int)telemetryManager.data.radarAngleDeg);
-    display.print(F("d  LDR:"));
-    display.print(telemetryManager.data.ldrPercent, 0);
-    display.print(F("%"));
-  }
-  else {
-    // Page 3: Hydro Telemetry (P09 Level & P10 Flow)
-    display.setCursor(0, 16);
-    display.print(F("HYDRO TANK (P09/P10)"));
-    display.drawLine(0, 25, 128, 25, SSD1306_WHITE);
-
-    display.setCursor(0, 29);
-    display.print(F("Water: "));
-    display.print(telemetryManager.data.waterLevelPct, 0);
-    display.print(F("% ("));
-    display.print(telemetryManager.data.waterDepthCm, 1);
-    display.print(F("cm)"));
-
-    display.setCursor(0, 41);
-    display.print(F("Flow : "));
-    display.print(telemetryManager.data.flowRateLpm, 2);
-    display.print(F(" L/min"));
+  char l1[16] = "", l2[16] = "";
+  const Device1Telemetry& d = telemetryManager.data;
+  switch (g_dev1ActiveProject) {
+    case 1:  snprintf(l1, sizeof(l1), "Dist: %.1fcm", d.radarDistanceCm); snprintf(l2, sizeof(l2), "Ang : %d deg", (int)d.radarAngleDeg); break;
+    case 2:  snprintf(l1, sizeof(l1), "Rain: %.0f%%", d.rainIntensityPct); snprintf(l2, sizeof(l2), d.rainDetected ? "Status: WET" : "Status: DRY"); break;
+    case 3:  snprintf(l1, sizeof(l1), "Moist: %.1f%%", d.soilMoisturePct); snprintf(l2, sizeof(l2), "ADC  : %d", d.soilRawAdc); break;
+    case 4:  snprintf(l1, sizeof(l1), "Temp: %.1f C", d.dhtTempC); snprintf(l2, sizeof(l2), "Hum : %.1f %%", d.dhtHumidityPct); break;
+    case 5:  snprintf(l1, sizeof(l1), "AQI: %d", d.mq135Aqi); snprintf(l2, sizeof(l2), "CO2: %.0fppm", d.mq135Co2Ppm); break;
+    case 6:  snprintf(l1, sizeof(l1), "Gas: %.0fppm", d.mq2Ppm); snprintf(l2, sizeof(l2), d.mq2AlarmActive ? "ALARM: LEAK!" : "Status: SAFE"); break;
+    case 7:  snprintf(l1, sizeof(l1), "Light: %.0f%%", d.ldrPercent); snprintf(l2, sizeof(l2), "Lux  : %.0f", d.ldrLuxEstimate); break;
+    case 8:  snprintf(l1, sizeof(l1), "Temp: %.2fC", d.oneWireTempC); snprintf(l2, sizeof(l2), "Fahr: %.1fF", d.oneWireTempF); break;
+    case 9:  snprintf(l1, sizeof(l1), "Lvl: %.0f%%", d.waterLevelPct); snprintf(l2, sizeof(l2), "Vol: %.0f L", d.waterVolumeLiters); break;
+    case 10: snprintf(l1, sizeof(l1), "Smoke: %.0fppm", d.mq2Ppm); snprintf(l2, sizeof(l2), d.vibTriggered ? "Flame: FIRE!" : (d.mq2AlarmActive ? "Alert: SMOKE!" : "Flame: SAFE")); break;
+    case 11: snprintf(l1, sizeof(l1), "TDS : %.0fppm", d.tdsPpm); snprintf(l2, sizeof(l2), "Volt: %.2fV", d.tdsVoltageV); break;
+    default: break;
   }
 
-  // Bottom Status Bar with live IP
-  display.drawLine(0, 52, 128, 52, SSD1306_WHITE);
-  display.setCursor(0, 55);
-  display.print(F("IP: "));
-  display.print(wifiManager.getIpAddress());
-
+  display.setCursor(2, 27); display.print(l1);
+  display.setCursor(2, 39); display.print(l2);
+  drawDev1ProjectAnim(g_dev1ActiveProject, oledAnimFrame);
+  drawDev1Footer("LIVE");
   display.display();
 }
 
 void setup() {
-  // 1. Initialize Serial Telemetry Port
   Serial.begin(SERIAL_BAUD_RATE);
   delay(150);
-
-  Serial.println();
-  Serial.println(F("========================================================="));
-  Serial.println(F("  TECH IOT WARRIORS — DEVICE 1: SENSORS & MONITORING HUB"));
-  Serial.print  (F("  Firmware Version: ")); Serial.println(FIRMWARE_VERSION);
-  Serial.print  (F("  Device ID:        ")); Serial.println(DEVICE_ID);
-  Serial.println(F("  Projects:         01 to 12 (Category A)"));
-  Serial.println(F("========================================================="));
-
-  // 2. Initialize 0.96\" SSD1306 OLED Display & Show TechIoTWarriors Boot Screen
   initOledDisplay();
-
-  // 3. Initialize Persistent Calibration Subsystem
   calibrationManager.begin();
-
-  // 4. Initialize Sensor Hardware Subsystem & Pins
   sensorManager.begin();
-
-  // 5. Connect to Wi-Fi Network / Launch AP Fallback
   wifiManager.begin();
-
-  // 6. Display Device IP Address on OLED for 4 Seconds
-  displayStartupIp(wifiManager.getIpAddress(), !wifiManager.isApMode(), 4000);
-
-  // 7. Start Embedded REST API Web Server
+  displayStartupIp(wifiManager.getIpAddress(), !wifiManager.isApMode(), 3500);
   webApiServer.begin();
-
-  Serial.println(F("[SYSTEM] Initialization complete. Entering non-blocking telemetry loop."));
+  recalcDev1Notice();
+  Serial.println(F("[SYSTEM] Device 1 Smart OLED Hub ready."));
 }
 
 void loop() {
-  // 1. Keep network connection and mDNS alive
   wifiManager.update();
-
-  // 2. Poll non-blocking sensor acquisition schedules
   sensorManager.update();
-
-  // 3. Process incoming HTTP client requests
   webApiServer.update();
-
-  // 4. Update 0.96\" OLED live readings with TechIoTWarriors branding & IP footer
   updateOledTelemetry();
 }

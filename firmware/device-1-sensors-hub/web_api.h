@@ -26,6 +26,8 @@ private:
   void handleTelemetry();
   void handleSensors();
   void handleReadings();
+  void handleProjectSelect();
+  void handleProjectDisconnect();
   void handleGetConfig();
   void handlePostConfig();
   void handleCommand();

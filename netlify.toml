@@ -2,6 +2,16 @@
   publish = "."
 
 [[redirects]]
+  from = "/projects"
+  to = "/index.html"
+  status = 301
+
+[[redirects]]
+  from = "/projects/"
+  to = "/index.html"
+  status = 301
+
+[[redirects]]
   from = "/IoT-Projects-Lab"
   to = "/index.html"
   status = 200

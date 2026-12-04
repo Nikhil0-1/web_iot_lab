@@ -88,12 +88,28 @@ function createClient(ip) {
     timeoutMs: 4000,
     onData: (data) => {
       if (lastSeen) lastSeen.textContent = `Live OLED Linked: ${new Date().toLocaleTimeString()}`;
+      let changed = false;
       if (data && data.active_message && document.activeElement !== document.getElementById('notice-input')) {
-        NoticeBoard12Sim.setMessage(data.active_message);
+        if (data.active_message !== NoticeBoard12Sim.message) {
+          NoticeBoard12Sim.message = data.active_message;
+          const inp = document.getElementById('notice-input');
+          if (inp) inp.value = data.active_message;
+          changed = true;
+        }
       }
-      if (data && typeof data.scroll_speed === 'number') {
+      if (data && typeof data.scroll_speed === 'number' && data.scroll_speed !== NoticeBoard12Sim.scrollSpeed) {
         NoticeBoard12Sim.scrollSpeed = data.scroll_speed;
+        changed = true;
       }
+      if (data && typeof data.font_size === 'number' && data.font_size !== NoticeBoard12Sim.fontSize) {
+        NoticeBoard12Sim.fontSize = data.font_size;
+        changed = true;
+      }
+      if (data && data.align && data.align !== NoticeBoard12Sim.align) {
+        NoticeBoard12Sim.align = data.align;
+        changed = true;
+      }
+      if (changed) NoticeBoard12Sim.recalculateMetrics();
     },
     onStateChange: (state, detail) => {
       updateConnectionButtons(state);
@@ -178,6 +194,17 @@ async function hwConnect() {
   if (res.success) {
     const activeIp = (res.device && res.device.ip) ? res.device.ip : ip;
     NoticeBoard12Sim.setDeviceStatus('LIVE', activeIp);
+    const initialMsg = (document.getElementById('notice-input')?.value || NoticeBoard12Sim.message || '').trim();
+    if (initialMsg) {
+      NoticeBoard12Sim.setMessage(initialMsg);
+      await espClient.sendCommand({
+        projectId: 12,
+        message: initialMsg,
+        speed: NoticeBoard12Sim.scrollSpeed,
+        fontSize: NoticeBoard12Sim.fontSize,
+        align: NoticeBoard12Sim.align
+      }).catch(() => {});
+    }
     espClient.startPolling();
     if (window.CommonUI) CommonUI.toast(`OLED switched to Project 12 on ${activeIp}!`, 'success');
   } else {

@@ -209,11 +209,12 @@ async function hwConnect() {
       const nowStr = new Date().toLocaleTimeString();
       if (lastSeen) lastSeen.textContent = `Live Telemetry: ${nowStr}`;
 
-      if (data && data.active_message) {
+      if (data && data.active_message && data.active_message !== OledSim.message && document.activeElement !== document.getElementById('notice-input')) {
         OledSim.setMessage(data.active_message);
       }
-      if (data && data.scroll_speed !== undefined) {
+      if (data && data.scroll_speed !== undefined && data.scroll_speed !== OledSim.scrollSpeed) {
         OledSim.scrollSpeed = data.scroll_speed;
+        OledSim.recalculateMetrics();
       }
     },
     onStateChange: (state, detail) => {
@@ -248,6 +249,15 @@ async function hwConnect() {
     const devInfo = res.device || {};
     const ip = devInfo.ip || rawIp;
     OledSim.setDeviceStatus('LIVE', ip);
+    const initialMsg = (document.getElementById('notice-input')?.value || OledSim.message || '').trim();
+    if (initialMsg) {
+      await espClient.sendCommand({
+        projectId: 35,
+        message: initialMsg,
+        speed: OledSim.scrollSpeed,
+        fontSize: OledSim.fontSize
+      }).catch(() => {});
+    }
 
     if (window.CommonUI) {
       CommonUI.toast(`Connected to ${devInfo.deviceId || 'ESP8266 OLED Node'}!`, 'success');

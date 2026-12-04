@@ -93,6 +93,7 @@ ProjectDataHandler::ProjectDataHandler()
   data.noticeAlign = "center";
   data.servoAngle = 90;
   data.alarmArmed = true;
+  data.smokeThresholdPpm = 300;
   strcpy(data.lastRfidUid, "NONE");
 }
 
@@ -235,7 +236,13 @@ void ProjectDataHandler::activateProject(uint8_t projectNum) {
       }
       break;
 
-    case 10: case 29: // YF-S201 Flow Meter
+    case 10: // Fire & Smoke Alert (Flame DO + MQ-2 + Buzzer)
+      pinMode(PIN_AUX_DIGITAL, INPUT);
+      pinMode(PIN_BUZZER_ALERT, OUTPUT);
+      digitalWrite(PIN_BUZZER_ALERT, LOW);
+      break;
+
+    case 29: // YF-S201 Flow Meter
       pinMode(PIN_FLOW_PULSE, INPUT_PULLUP);
       noInterrupts();
       _lastPulseSnap = g_flowPulses;
@@ -519,7 +526,22 @@ void ProjectDataHandler::update(uint8_t activeProject) {
       break;
     }
 
-    case 10: case 29: { // YF-S201 Flow Meter
+    case 10: { // P10 Fire & Smoke Alert (Flame + MQ-2)
+      bool usedAds = false;
+      int raw = readAnalogMvOrRaw(1, usedAds);
+      data.rawAdc = raw;
+      int scaled10 = usedAds ? map(constrain(raw, 0, 26000), 0, 26000, 0, 1023) : raw;
+      data.gasPpm = constrain(map(scaled10, 50, 950, 25, 1200), 10, 3000);
+      data.flameDetected = (digitalRead(PIN_AUX_DIGITAL) == LOW);
+      int thres = (data.smokeThresholdPpm > 0) ? data.smokeThresholdPpm : 300;
+      data.gasAlarm = data.flameDetected || (data.gasPpm >= (float)thres);
+      digitalWrite(PIN_BUZZER_ALERT, data.gasAlarm ? HIGH : LOW);
+      data.sensorHealthy = (raw > 2 || data.flameDetected);
+      if (!data.sensorHealthy) snprintf(data.errorMsg, sizeof(data.errorMsg), "MQ-2 / Flame Missing");
+      break;
+    }
+
+    case 29: { // P29 YF-S201 Flow Meter
       noInterrupts();
       unsigned long cur = g_flowPulses;
       interrupts();
@@ -1007,6 +1029,10 @@ void ProjectDataHandler::resetVisitors() {
   data.occupancy = 0;
 }
 
+void ProjectDataHandler::setSmokeThreshold(int ppm) {
+  data.smokeThresholdPpm = constrain(ppm, 100, 1000);
+}
+
 // ---------------- Project-Scoped JSON Serialization ----------------
 void ProjectDataHandler::serializeProjectReadings(uint8_t projectNum, JsonObject& root) const {
   const ProjectMeta* meta = getProjectMeta(projectNum);
@@ -1058,7 +1084,17 @@ void ProjectDataHandler::serializeProjectReadings(uint8_t projectNum, JsonObject
       r["distanceCm"] = data.sensorHealthy ? data.distanceCm : NAN;
       r["waterDepthCm"] = data.waterDepthCm; r["fillPercent"] = data.waterLevelPct; r["liters"] = data.waterLiters;
       break;
-    case 10: case 29:
+    case 10:
+      r["smokePpm"] = data.sensorHealthy ? data.gasPpm : NAN;
+      r["smoke_ppm"] = data.sensorHealthy ? data.gasPpm : NAN;
+      r["flameDetected"] = data.flameDetected;
+      r["flame_detected"] = data.flameDetected;
+      r["alarmActive"] = data.gasAlarm;
+      r["smokeThreshold"] = data.smokeThresholdPpm;
+      root["smoke_ppm"] = data.sensorHealthy ? data.gasPpm : NAN;
+      root["flame_detected"] = data.flameDetected;
+      break;
+    case 29:
       r["flowRateLpm"] = data.flowRateLpm; r["totalLiters"] = data.totalLiters;
       r["pulseCount"] = data.flowPulses; r["frequencyHz"] = data.flowFreqHz;
       r["calibrationFactor"] = cal.flowCalFactor;

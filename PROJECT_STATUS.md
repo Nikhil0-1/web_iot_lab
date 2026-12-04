@@ -51,7 +51,7 @@
 | **07** | `07-ldr-light-intensity-monitor` | A0 (Divider) | `GET /readings`<br>`GET /status` | `rawAdc`, `percent`, `ambientTier` |
 | **08** | `08-digital-thermometer` | D4 (DS18B20 Data) | `GET /readings`<br>`GET /status` | `temperatureC`, `temperatureF`, `sensorStatus` |
 | **09** | `09-water-level-monitor` | D1 (Trig), D2 (Echo) | `GET /readings`<br>`GET /status` | `percent`, `liters`, `distanceCm` |
-| **10** | `10-water-flow-meter` | D5 (GPIO14 Pulse Interrupt) | `GET /api/readings`<br>`GET /api/device`<br>`POST /api/command` | `flowRateLpm`, `totalLiters`, `pulseCount`, `frequencyHz` |
+| **10** | `10-fire-smoke-alert` | A0 (MQ-2), D6 (Flame), D5 (Buzzer) | `GET /api/readings`<br>`GET /api/device`<br>`POST /api/command` | `smokePpm`, `flameDetected`, `alarmActive`, `smokeThreshold` |
 | **11** | `11-tds-water-quality-monitor` | A0 (TDS Out) | `GET /readings`<br>`GET /status` | `tdsPpm`, `voltage`, `waterTier` |
 | **12** | `12-digital-notice-board` | D1 (SCL), D2 (SDA) SSD1306 OLED | `GET /api/readings`<br>`POST /api/command` | `active_message`, `scroll_speed`, `font_size`, `align` |
 | **13** | `13-automatic-plant-watering` | A0 (Soil), D1 (Pump Relay) | `GET /api/readings`<br>`POST /api/pump` | `moisture`, `pump`, `auto_mode` |

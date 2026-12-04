@@ -210,12 +210,13 @@ void TelemetryManager::serializeProject(int pNum, JsonObject& root) const {
       break;
 
     case 10:
-      root["projectId"] = "10-water-flow-meter";
-      root["flowRateLpm"] = data.flowRateLpm;
-      root["totalLiters"] = data.flowTotalLiters;
-      root["pulseCount"] = data.flowPulseCount;
-      root["frequencyHz"] = data.flowFrequencyHz;
-      root["health"] = healthToString(data.healthP10);
+      root["projectId"] = "10-fire-smoke-alert";
+      root["smokePpm"] = data.mq2Ppm;
+      root["smoke_ppm"] = data.mq2Ppm;
+      root["flameDetected"] = data.vibTriggered;
+      root["flame_detected"] = data.vibTriggered;
+      root["alarmActive"] = data.mq2AlarmActive || data.vibTriggered;
+      root["health"] = healthToString(data.healthP06);
       break;
 
     case 11:
@@ -249,9 +250,9 @@ void TelemetryManager::serializeSensorsHealth(JsonArray& array) const {
     { 7, "LDR Photoresistor", data.healthP07 },
     { 8, "DS18B20 OneWire", data.healthP08 },
     { 9, "Water Level Ultrasonic", data.healthP09 },
-    { 10, "YF-S201 Flow Meter", data.healthP10 },
+    { 10, "MQ-2 & IR Flame", data.healthP06 },
     { 11, "Analog TDS Probe", data.healthP11 },
-    { 12, "MPU-6050 & SW-420", data.healthP12 }
+    { 12, "SSD1306 Notice OLED", HEALTH_OK }
   };
 
   for (size_t i = 0; i < 12; i++) {

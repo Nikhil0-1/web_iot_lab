@@ -22,7 +22,7 @@
 | **09** | **Water Level Monitor** | Category A | HC-SR04 Tank Ultrasonic Sensor | Ready | Ready | Ready | Ready |
 | **10** | **Water Flow Meter** | Category A | YF-S201 Hall-Effect Flow Turbine | Ready | Ready | Ready | Ready |
 | **11** | **TDS Water Quality Monitor** | Category A | Analog TDS Titanium Probe | Ready | Ready | Ready | Ready |
-| **12** | **Vibration & Tilt Monitor** | Category A | MPU-6050 6-DoF IMU & SW-420 | Ready | Ready | Ready | Ready |
+| **12** | **Digital Notice Board** | Category A | SSD1306 0.96" I2C OLED (128x64) | Ready | Ready | Ready | Ready |
 | **13** | **Automatic Plant Watering** | Category B | Capacitive Soil + Relay Pump | Ready | Ready | Ready | Ready |
 | **14** | **Smart Water Tank Controller** | Category B | Ultrasonic + Dual Float Relay | Ready | Ready | Ready | Ready |
 | **15** | **Smart Street Light** | Category B | LDR + PIR Motion + PWM LED | Ready | Ready | Ready | Ready |
@@ -51,9 +51,9 @@
 | **07** | `07-ldr-light-intensity-monitor` | A0 (Divider) | `GET /readings`<br>`GET /status` | `rawAdc`, `percent`, `ambientTier` |
 | **08** | `08-digital-thermometer` | D4 (DS18B20 Data) | `GET /readings`<br>`GET /status` | `temperatureC`, `temperatureF`, `sensorStatus` |
 | **09** | `09-water-level-monitor` | D1 (Trig), D2 (Echo) | `GET /readings`<br>`GET /status` | `percent`, `liters`, `distanceCm` |
-| **10** | `10-water-flow-meter` | D2 (Pulse Interrupt) | `GET /readings`<br>`GET /status` | `flowRateLpm`, `totalLiters`, `pulseCount` |
+| **10** | `10-fire-smoke-alert` | A0 (MQ-2), D6 (Flame), D5 (Buzzer) | `GET /api/readings`<br>`GET /api/device`<br>`POST /api/command` | `smokePpm`, `flameDetected`, `alarmActive`, `smokeThreshold` |
 | **11** | `11-tds-water-quality-monitor` | A0 (TDS Out) | `GET /readings`<br>`GET /status` | `tdsPpm`, `voltage`, `waterTier` |
-| **12** | `12-vibration-tilt-monitor` | D1 (SCL), D2 (SDA), D5 (Piezo) | `GET /readings`<br>`GET /status` | `totalG`, `pitchDeg`, `rollDeg`, `shock` |
+| **12** | `12-digital-notice-board` | D1 (SCL), D2 (SDA) SSD1306 OLED | `GET /api/readings`<br>`POST /api/command` | `active_message`, `scroll_speed`, `font_size`, `align` |
 | **13** | `13-automatic-plant-watering` | A0 (Soil), D1 (Pump Relay) | `GET /api/readings`<br>`POST /api/pump` | `moisture`, `pump`, `auto_mode` |
 | **14** | `14-smart-water-tank-controller` | D1 (Trig), D2 (Echo), D5 (Relay) | `GET /api/readings`<br>`POST /api/pump` | `level_pct`, `pump`, `volume_liters` |
 | **15** | `15-smart-street-light` | A0 (LDR), D2 (PIR), D1 (PWM) | `GET /api/readings`<br>`POST /api/light` | `light_pct`, `motion`, `lux` |

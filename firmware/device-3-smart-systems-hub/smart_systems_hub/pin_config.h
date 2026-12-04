@@ -18,5 +18,6 @@
 #define PIN_PIR_MOTION    15 // D8 (GPIO 15)
 #define PIN_PIEZO_SIREN   0  // D3 (GPIO 0 via NPN)
 #define PIN_STATUS_LED    2  // D4 (GPIO 2 Onboard LED)
+#define PIN_FLOW_SENSOR   14 // D5 (GPIO 14 YF-S201 Flow Pulse)
 
 #endif // PIN_CONFIG_H

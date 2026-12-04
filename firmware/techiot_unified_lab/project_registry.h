@@ -36,7 +36,8 @@ enum ProjectAnimType : uint8_t {
   ANIM_AC_SINEWAVE,
   ANIM_BATTERY_CELLS,
   ANIM_SOLAR_PANEL,
-  ANIM_MMWAVE_RINGS
+  ANIM_MMWAVE_RINGS,
+  ANIM_FIRE_FLAME
 };
 
 struct ProjectMeta {
@@ -57,7 +58,7 @@ static const ProjectMeta PROJECT_REGISTRY[TOTAL_LAB_PROJECTS] = {
   {  7, "07-ldr-light-intensity-monitor","LIGHT LUX",    "LDR A0",        ANIM_SUNLIGHT },
   {  8, "08-digital-thermometer",        "THERMOMETER",  "DS18B20",       ANIM_THERMOMETER },
   {  9, "09-water-level-monitor",        "WATER LEVEL",  "HC-SR04",       ANIM_WATER_TANK },
-  { 10, "10-water-flow-meter",           "WATER FLOW",   "YF-S201",       ANIM_WATER_FLOW },
+  { 10, "10-fire-smoke-alert",           "FIRE & SMOKE", "Flame+MQ2",     ANIM_FIRE_FLAME },
   { 11, "11-tds-water-quality-monitor",  "TDS QUALITY",  "TDS Probe",     ANIM_TDS_BUBBLES },
   { 12, "12-digital-notice-board",       "NOTICE BOARD", "SSD1306 OLED",  ANIM_NOTICE_MARQUEE },
   { 13, "13-automatic-plant-watering",   "PLANT WATER",  "Soil+Pump",     ANIM_PLANT_PUMP },

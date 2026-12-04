@@ -25,7 +25,7 @@ require('../projects/06-gas-leakage-detector/config/config.js');
 require('../projects/07-ldr-light-intensity-monitor/config/config.js');
 require('../projects/08-digital-thermometer/config/config.js');
 require('../projects/09-water-level-monitor/config/config.js');
-require('../projects/10-water-flow-meter/config/config.js');
+require('../projects/10-fire-smoke-alert/config/config.js');
 require('../projects/11-tds-water-quality-monitor/config/config.js');
 require('../projects/12-digital-notice-board/config/config.js');
 require('../projects/29-water-flow-meter/config/config.js');
@@ -40,7 +40,7 @@ require('../projects/06-gas-leakage-detector/js/simulation.js');
 require('../projects/07-ldr-light-intensity-monitor/js/simulation.js');
 require('../projects/08-digital-thermometer/js/simulation.js');
 require('../projects/09-water-level-monitor/js/simulation.js');
-require('../projects/10-water-flow-meter/js/simulation.js');
+require('../projects/10-fire-smoke-alert/js/simulation.js');
 require('../projects/11-tds-water-quality-monitor/js/simulation.js');
 require('../projects/12-digital-notice-board/js/simulation.js');
 require('../projects/29-water-flow-meter/js/simulation.js');
@@ -51,7 +51,7 @@ require('../projects/06-gas-leakage-detector/js/hardware.js');
 require('../projects/07-ldr-light-intensity-monitor/js/hardware.js');
 require('../projects/08-digital-thermometer/js/hardware.js');
 require('../projects/09-water-level-monitor/js/hardware.js');
-require('../projects/10-water-flow-meter/js/hardware.js');
+require('../projects/10-fire-smoke-alert/js/hardware.js');
 require('../projects/11-tds-water-quality-monitor/js/hardware.js');
 require('../projects/29-water-flow-meter/js/hardware.js');
 
@@ -143,15 +143,14 @@ sim05.setManualPercent(50);
 const res05 = sim05.generateStep('half', 1);
 assert('50% level calculates 250 Liters in 500L tank', Math.abs(res05.readings.liters - 250.0) < 5.0);
 
-// --- Test Section 7: Project 06 (Water Flow Meter) ---
-console.log('\n--- Section 7: Project 06 (Water Flow Meter) ---');
-assert('Project 06 ID match', window.WaterFlowConfig.projectId === 'water-flow-meter');
-assert('YF-S201 calibration factor is 7.5', window.WaterFlowConfig.calibrationFactor === 7.5);
-const sim06 = new WaterFlowSimulation(window.WaterFlowConfig);
-sim06.setScenario('stagnant');
-sim06.setManualFlow(0);
-const res06Stag = sim06.generateStep('stagnant', 1);
-assert('Stagnant flow rate is 0 L/min', res06Stag.readings.flowRateLpm === 0);
+// --- Test Section 7: Project 10 (Fire & Smoke Alert) ---
+console.log('\n--- Section 7: Project 10 (Fire & Smoke Alert) ---');
+assert('Project 10 ID match', window.FireSmoke10Config.projectId === '10-fire-smoke-alert');
+assert('Project 10 default smoke threshold is 300 ppm', window.FireSmoke10Config.defaultThresholdPpm === 300);
+assert('Project 10 SmokeSim engine loads', typeof SmokeSim !== 'undefined' && typeof SmokeSim.initParticles === 'function');
+SmokeSim.initParticles();
+assert('SmokeSim initializes particle array', Array.isArray(SmokeSim.particles) && SmokeSim.particles.length === 45);
+assert('FireSmoke10Hardware class loads', typeof FireSmoke10Hardware === 'function');
 
 // --- Test Section 8: Project 07 (TDS Water Quality Monitor) ---
 console.log('\n--- Section 8: Project 07 (TDS Water Quality Monitor) ---');

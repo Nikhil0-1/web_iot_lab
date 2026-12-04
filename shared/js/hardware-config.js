@@ -36,7 +36,7 @@ const HardwareConfig = {
         { id: '07', slug: '07-ldr-light-intensity-monitor', name: 'LDR Light Intensity Monitor' },
         { id: '08', slug: '08-digital-thermometer', name: 'Digital Thermometer' },
         { id: '09', slug: '09-water-level-monitor', name: 'Water Level Monitor' },
-        { id: '10', slug: '10-water-flow-meter', name: 'Water Flow Meter' },
+        { id: '10', slug: '10-fire-smoke-alert', name: 'Fire & Smoke Alert' },
         { id: '11', slug: '11-tds-water-quality-monitor', name: 'TDS Water Quality Monitor' },
         { id: '12', slug: '12-digital-notice-board', name: 'Digital Notice Board (SSD1306 OLED)' }
       ],

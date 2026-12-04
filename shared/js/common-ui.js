@@ -15,7 +15,7 @@ const CommonUI = {
     { id: '07', name: 'LDR Light Intensity Monitor', sensor: 'Photoresistor (LDR)', folder: '07-ldr-light-intensity-monitor', color: '#d97706', icon: '☀️' },
     { id: '08', name: 'Digital Thermometer', sensor: 'DS18B20 OneWire Sensor', folder: '08-digital-thermometer', color: '#ea580c', icon: '🌡️' },
     { id: '09', name: 'Water Level Monitor', sensor: 'HC-SR04 Ultrasonic', folder: '09-water-level-monitor', color: '#0284c7', icon: '💧' },
-    { id: '10', name: 'Water Flow Meter', sensor: 'YF-S201 Hall Effect', folder: '10-water-flow-meter', color: '#0d9488', icon: '🌊' },
+    { id: '10', name: 'Fire & Smoke Alert', sensor: 'IR Flame + MQ-2 Smoke', folder: '10-fire-smoke-alert', color: '#ef4444', icon: '🔥' },
     { id: '11', name: 'TDS Water Quality Monitor', sensor: 'Analog TDS Sensor', folder: '11-tds-water-quality-monitor', color: '#0891b2', icon: '🧪' },
     { id: '12', name: 'Digital Notice Board', sensor: 'SSD1306 128x64 OLED Display', folder: '12-digital-notice-board', color: '#7c3aed', icon: '📋' },
 

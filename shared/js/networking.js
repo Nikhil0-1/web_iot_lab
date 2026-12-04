@@ -14,7 +14,7 @@ const PROJECT_SLUG_TO_NUM = {
   'ldr-light-intensity-monitor': 7, '07-ldr-light-intensity-monitor': 7,
   'digital-thermometer': 8, '08-digital-thermometer': 8,
   'water-level-monitor': 9, '09-water-level-monitor': 9,
-  'water-flow-meter': 10, '10-water-flow-meter': 10,
+  'fire-smoke-alert': 10, '10-fire-smoke-alert': 10,
   'tds-water-quality-monitor': 11, '11-tds-water-quality-monitor': 11,
   'digital-notice-board': 12, '12-digital-notice-board': 12,
   'plant-watering': 13, 'automatic-plant-watering': 13, '13-automatic-plant-watering': 13,

@@ -26,7 +26,18 @@ private:
   void handleTelemetry();
   void handleActuators();
   void handleReadings();
+  void handleProjectSelect();
+  void handleProjectDisconnect();
   void handleCommand();
+  void handleLegacyRelay();
+  void handleLegacyAllRelays();
+  void handleLegacyFanSpeed();
+  void handleLegacyExhaustControl();
+  void handleLegacyDoor();
+  void handleLegacyServoAngle();
+  void handleLegacyDcMotor();
+  void handleLegacyStepperMove();
+  void handleLegacyGreenhouseActuators();
   void handleNotFound();
   void handleOptions();
 

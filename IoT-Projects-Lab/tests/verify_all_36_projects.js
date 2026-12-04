@@ -37,7 +37,7 @@ const all36Projects = [
   { id: '07', folder: '07-ldr-light-intensity-monitor', category: 'cat-a', group: 'A', name: 'LDR Light Intensity Monitor' },
   { id: '08', folder: '08-digital-thermometer', category: 'cat-a', group: 'A', name: 'Digital Thermometer' },
   { id: '09', folder: '09-water-level-monitor', category: 'cat-a', group: 'A', name: 'Water Level Monitor' },
-  { id: '10', folder: '10-water-flow-meter', category: 'cat-a', group: 'A', name: 'Water Flow Meter' },
+  { id: '10', folder: '10-fire-smoke-alert', category: 'cat-a', group: 'A', name: 'Fire & Smoke Alert' },
   { id: '11', folder: '11-tds-water-quality-monitor', category: 'cat-a', group: 'A', name: 'TDS Water Quality Monitor' },
   { id: '12', folder: '12-digital-notice-board', category: 'cat-a', group: 'A', name: 'Digital Notice Board' },
 

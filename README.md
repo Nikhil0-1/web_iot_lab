@@ -21,7 +21,7 @@ Each project contains a standalone HTML5/CSS3/Vanilla JavaScript dashboard equip
 | **07** | **LDR Light Intensity Monitor** | Photoresistor (LDR) Divider | Relative Illuminance & Day/Night Status | `projects/07-ldr-light-intensity-monitor/` |
 | **08** | **Digital Thermometer** | DS18B20 1-Wire Digital Probe | Temperature (-55°C to +125°C), Min/Max/Avg | `projects/08-digital-thermometer/` |
 | **09** | **Water Level Monitor** | HC-SR04 Ultrasonic Sensor | Tank Fill %, Depth (cm), Volume (Liters) | `projects/09-water-level-monitor/` |
-| **10** | **Water Flow Meter** | YF-S201 Hall-Effect Turbine | Flow Rate (L/min) & Cumulative Volume (L) | `projects/10-water-flow-meter/` |
+| **10** | **Fire & Smoke Alert** | IR Flame + MQ-2 Smoke Sensor | Smoke PPM, Flame Detect & Siren Alarm | `projects/10-fire-smoke-alert/` |
 | **11** | **TDS Water Quality Monitor** | Analog TDS Titanium Probe | Dissolved Solids (ppm) & Water Purity Class | `projects/11-tds-water-quality-monitor/` |
 | **12** | **Digital Notice Board** | SSD1306 0.96" I2C OLED (128x64) | Live Message Buffer, Font Scale, Alignment & Scroll | `projects/12-digital-notice-board/` |
 

@@ -207,7 +207,7 @@ void OledRenderer::recalcNoticeMetrics() {
       _noticeX = max(2, (OLED_SCREEN_WIDTH - _noticeMeasuredW) / 2);
     }
   } else {
-    _noticeX = OLED_SCREEN_WIDTH;
+    _noticeX = 12;
   }
 }
 
@@ -227,16 +227,9 @@ void OledRenderer::update() {
     return;
   }
 
-  // Check if active project has sensor error
-  if (_state == OLED_STATE_ACTIVE_PROJECT && !projectHandler.data.sensorHealthy) {
-    _state = OLED_STATE_SENSOR_ERROR;
-    renderFrame();
-    return;
-  }
-  if (_state == OLED_STATE_SENSOR_ERROR && projectHandler.data.sensorHealthy && _activeProject > 0) {
+  // Keep active project layout + animation visible even if a sensor is not wired yet
+  if (_state == OLED_STATE_SENSOR_ERROR && _activeProject > 0) {
     _state = OLED_STATE_ACTIVE_PROJECT;
-    renderFrame();
-    return;
   }
 
   // Notice Board fast marquee timing
@@ -462,7 +455,11 @@ void OledRenderer::renderActiveProjectScreen() {
       snprintf(l1, sizeof(l1), "Lvl: %.0f%%", d.waterLevelPct);
       snprintf(l2, sizeof(l2), "Vol: %.0f L", d.waterLiters);
       break;
-    case 10: case 29:
+    case 10:
+      snprintf(l1, sizeof(l1), "Smoke: %.0fppm", d.gasPpm);
+      snprintf(l2, sizeof(l2), d.flameDetected ? "Flame: FIRE!" : (d.gasAlarm ? "Alert: SMOKE!" : "Flame: SAFE"));
+      break;
+    case 29:
       snprintf(l1, sizeof(l1), "Flow: %.2fL/m", d.flowRateLpm);
       snprintf(l2, sizeof(l2), "Tot : %.2f L", d.totalLiters);
       break;
@@ -558,6 +555,14 @@ void OledRenderer::renderActiveProjectScreen() {
       snprintf(l1, sizeof(l1), "State: %s", d.mmwaveState == 0 ? "VACANT" : (d.mmwaveState == 1 ? "MOVING" : "STILL"));
       snprintf(l2, sizeof(l2), "Dist : %.2fm", d.mmwaveDistM);
       break;
+  }
+
+  if (!d.sensorHealthy) {
+    String err = String(d.errorMsg);
+    if (err.length() == 0) err = "Check Wiring";
+    if (err.length() > 14) err = err.substring(0, 14);
+    snprintf(l1, sizeof(l1), "NO SENSOR DATA");
+    snprintf(l2, sizeof(l2), "%s", err.c_str());
   }
 
   _display.setCursor(2, 27);
@@ -699,6 +704,19 @@ void OledRenderer::drawProjectAnimation(ProjectAnimType animType, uint8_t f) {
       int bars = map(constrain(projectHandler.data.batterySocPct, 0, 100), 0, 100, 0, 4);
       for (int b = 0; b < bars; b++) {
         _display.fillRect(cx - 7, 40 - b * 5, 14, 3, SSD1306_WHITE);
+      }
+      break;
+    }
+
+    case ANIM_FIRE_FLAME: {
+      int flk = (f % 4) - 2;
+      _display.drawRect(89, 15, 36, 34, SSD1306_WHITE);
+      if (projectHandler.data.flameDetected || projectHandler.data.gasAlarm) {
+        _display.fillTriangle(cx + flk, 17, cx - 10, 46, cx + 10, 46, SSD1306_WHITE);
+        _display.fillTriangle(cx - flk, 28, cx - 4, 46, cx + 4, 46, SSD1306_BLACK);
+      } else {
+        _display.drawTriangle(cx, 22, cx - 8, 45, cx + 8, 45, SSD1306_WHITE);
+        _display.drawCircle(cx + (f % 3) - 1, 18, 2, SSD1306_WHITE);
       }
       break;
     }

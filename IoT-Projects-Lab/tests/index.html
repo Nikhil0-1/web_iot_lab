@@ -89,9 +89,9 @@
   <script src="../projects/09-water-level-monitor/js/simulation.js"></script>
   <script src="../projects/09-water-level-monitor/js/hardware.js"></script>
 
-  <script src="../projects/10-water-flow-meter/config/config.js"></script>
-  <script src="../projects/10-water-flow-meter/js/simulation.js"></script>
-  <script src="../projects/10-water-flow-meter/js/hardware.js"></script>
+  <script src="../projects/10-fire-smoke-alert/config/config.js"></script>
+  <script src="../projects/10-fire-smoke-alert/js/simulation.js"></script>
+  <script src="../projects/10-fire-smoke-alert/js/hardware.js"></script>
 
   <script src="../projects/11-tds-water-quality-monitor/config/config.js"></script>
   <script src="../projects/11-tds-water-quality-monitor/js/simulation.js"></script>
@@ -270,19 +270,14 @@
       runAssertion(s6, '50% fill calculates 250 Litres', Math.abs(step05.readings.liters - 250.0) < 5.0);
 
       // ==========================================
-      // SECTION 7: Project 06 (Water Flow Meter)
+      // SECTION 7: Project 10 (Fire & Smoke Alert)
       // ==========================================
-      const s7 = createSection('7. Project 06: Water Flow Meter');
-      runAssertion(s7, 'YF-S201 calibration factor is 7.5', window.WaterFlowConfig.calibrationFactor === 7.5);
-      const sim06 = new WaterFlowSimulation(window.WaterFlowConfig);
-      sim06.setScenario('stagnant');
-      sim06.setManualFlow(0);
-      const step06Zero = sim06.generateStep('stagnant', 1);
-      runAssertion(s7, 'Zero flow indicates No Flow state', step06Zero.readings.flowRateLpm === 0);
-      sim06.setScenario('nominal');
-      sim06.setManualFlow(10);
-      const step06Nom = sim06.generateStep('nominal', 2);
-      runAssertion(s7, 'Flow rate converts to pulse counts and total volume', step06Nom.readings.pulseCount > 0 && step06Nom.readings.totalLiters > 0);
+      const s7 = createSection('7. Project 10: Fire & Smoke Alert');
+      runAssertion(s7, 'Project 10 ID match', window.FireSmoke10Config && window.FireSmoke10Config.projectId === '10-fire-smoke-alert');
+      runAssertion(s7, 'Default smoke threshold is 300 ppm', window.FireSmoke10Config.defaultThresholdPpm === 300);
+      SmokeSim.initParticles();
+      runAssertion(s7, 'SmokeSim initializes particle array', Array.isArray(SmokeSim.particles) && SmokeSim.particles.length === 45);
+      runAssertion(s7, 'FireSmoke10Hardware adapter is defined', typeof FireSmoke10Hardware === 'function');
 
       // ==========================================
       // SECTION 8: Project 07 (TDS Water Quality Monitor)

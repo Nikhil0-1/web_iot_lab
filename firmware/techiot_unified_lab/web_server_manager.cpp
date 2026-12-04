@@ -351,6 +351,7 @@ void DashboardConnectionManager::handleCommand() {
   }
 
   if (!doc["flowCalFactor"].isNull()) projectHandler.setFlowCalibration(doc["flowCalFactor"].as<float>());
+  if (!doc["smokeThreshold"].isNull()) projectHandler.setSmokeThreshold(doc["smokeThreshold"].as<int>());
   if (strcmp(cmd, "flow_reset") == 0) projectHandler.resetFlowTotalizer();
   if (strcmp(cmd, "visitor_reset") == 0) projectHandler.resetVisitors();
   if (strcmp(cmd, "relay_set") == 0) projectHandler.setRelay(doc["channel"] | 0, doc["state"] | false);
