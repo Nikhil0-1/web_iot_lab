@@ -17,9 +17,9 @@ This firmware runs on a single **ESP8266 NodeMCU (ESP-12E/F)** and coordinates s
 | **07** | LDR Light Monitor | Photoresistor Voltage Divider | A0 (Internal ADC0, 0–3.3V) |
 | **08** | Digital Thermometer | DS18B20 OneWire Probe | D6 (1-Wire Digital, 4.7k pull-up) |
 | **09** | Water Level Monitor | Overhead HC-SR04 Ultrasonic | D0 (Trig shared) + D8 (Echo via 1k/2k) |
-| **10** | Water Flow Meter | YF-S201 Hall-Effect Flow Sensor | D5 (GPIO14, Hardware Interrupt) |
+| **10** | Fire & Smoke Alert | MQ-2 Smoke + IR Flame Sensor | ADS1115 AIN1 + D5 (GPIO14 Flame DO) |
 | **11** | TDS Water Quality | Titanium Probe TDS Module | ADS1115 AIN2 (0–2.3V Analog) |
-| **12** | Vibration & Tilt | MPU-6050 6-Axis IMU + SW-420 | I2C (D1 SCL, D2 SDA) + D8 (Shock DO) |
+| **12** | Digital Notice Board | SSD1306 128x64 I2C OLED | I2C (D1 SCL, D2 SDA, 0x3C) |
 
 ---
 

@@ -1,6 +1,12 @@
 #include "telemetry.h"
 #include "config.h"
 
+extern String g_dev1NoticeMsg;
+extern int g_dev1NoticeSpeed;
+extern int g_dev1NoticeFont;
+extern String g_dev1NoticeAlign;
+extern int g_dev1SmokeThreshold;
+
 TelemetryManager telemetryManager;
 
 TelemetryManager::TelemetryManager() {
@@ -110,12 +116,12 @@ void TelemetryManager::serializeAll(JsonObject& root) const {
   p09["liters"]           = data.waterVolumeLiters;
   p09["health"]           = healthToString(data.healthP09);
 
-  // P10: Water Flow Meter
-  JsonObject p10 = projects.createNestedObject("10-water-flow-meter");
-  p10["flowRateLpm"]      = data.flowRateLpm;
-  p10["totalLiters"]      = data.flowTotalLiters;
-  p10["pulseCount"]       = data.flowPulseCount;
-  p10["frequencyHz"]      = data.flowFrequencyHz;
+  // P10: Fire & Smoke Alert
+  JsonObject p10 = projects.createNestedObject("10-fire-smoke-alert");
+  p10["smokePpm"]         = data.smokePpm;
+  p10["flameDetected"]    = data.flameDetected;
+  p10["alarmActive"]      = data.smokeAlarmActive;
+  p10["smokeThreshold"]   = data.smokeThresholdPpm > 0 ? data.smokeThresholdPpm : g_dev1SmokeThreshold;
   p10["health"]           = healthToString(data.healthP10);
 
   // P11: TDS Water Quality
@@ -127,8 +133,12 @@ void TelemetryManager::serializeAll(JsonObject& root) const {
 
   // P12: Digital Notice Board
   JsonObject p12 = projects.createNestedObject("12-digital-notice-board");
+  p12["active_message"]   = g_dev1NoticeMsg;
+  p12["scroll_speed"]     = g_dev1NoticeSpeed;
+  p12["font_size"]        = g_dev1NoticeFont;
+  p12["align"]            = g_dev1NoticeAlign;
   p12["status"]           = "ready";
-  p12["health"]           = healthToString(data.healthP12);
+  p12["health"]           = healthToString(HEALTH_OK);
 }
 
 void TelemetryManager::serializeProject(int pNum, JsonObject& root) const {
@@ -211,12 +221,13 @@ void TelemetryManager::serializeProject(int pNum, JsonObject& root) const {
 
     case 10:
       root["projectId"] = "10-fire-smoke-alert";
-      root["smokePpm"] = data.mq2Ppm;
-      root["smoke_ppm"] = data.mq2Ppm;
-      root["flameDetected"] = data.vibTriggered;
-      root["flame_detected"] = data.vibTriggered;
-      root["alarmActive"] = data.mq2AlarmActive || data.vibTriggered;
-      root["health"] = healthToString(data.healthP06);
+      root["smokePpm"] = data.smokePpm;
+      root["smoke_ppm"] = data.smokePpm;
+      root["flameDetected"] = data.flameDetected;
+      root["flame_detected"] = data.flameDetected;
+      root["alarmActive"] = data.smokeAlarmActive;
+      root["smokeThreshold"] = data.smokeThresholdPpm > 0 ? data.smokeThresholdPpm : g_dev1SmokeThreshold;
+      root["health"] = healthToString(data.healthP10);
       break;
 
     case 11:
@@ -229,8 +240,13 @@ void TelemetryManager::serializeProject(int pNum, JsonObject& root) const {
 
     case 12:
       root["projectId"] = "12-digital-notice-board";
+      root["active_message"] = g_dev1NoticeMsg;
+      root["activeMessage"] = g_dev1NoticeMsg;
+      root["scroll_speed"] = g_dev1NoticeSpeed;
+      root["font_size"] = g_dev1NoticeFont;
+      root["align"] = g_dev1NoticeAlign;
       root["status"] = "ready";
-      root["health"] = healthToString(data.healthP12);
+      root["health"] = healthToString(HEALTH_OK);
       break;
 
     default:
@@ -250,7 +266,7 @@ void TelemetryManager::serializeSensorsHealth(JsonArray& array) const {
     { 7, "LDR Photoresistor", data.healthP07 },
     { 8, "DS18B20 OneWire", data.healthP08 },
     { 9, "Water Level Ultrasonic", data.healthP09 },
-    { 10, "MQ-2 & IR Flame", data.healthP06 },
+    { 10, "Fire & Smoke (MQ-2 + Flame)", data.healthP10 },
     { 11, "Analog TDS Probe", data.healthP11 },
     { 12, "SSD1306 Notice OLED", HEALTH_OK }
   };

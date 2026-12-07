@@ -175,7 +175,7 @@ static void drawDev1ProjectAnim(uint8_t proj, uint8_t f) {
   } else if (proj == 10) {
     int flk = (f % 4) - 2;
     display.drawRect(89, 15, 36, 34, SSD1306_WHITE);
-    if (telemetryManager.data.mq2AlarmActive || telemetryManager.data.vibTriggered) {
+    if (telemetryManager.data.smokeAlarmActive || telemetryManager.data.flameDetected) {
       display.fillTriangle(cx + flk, 17, cx - 10, 46, cx + 10, 46, SSD1306_WHITE);
     } else {
       display.drawTriangle(cx, 22, cx - 8, 45, cx + 8, 45, SSD1306_WHITE);
@@ -247,13 +247,23 @@ void updateOledTelemetry() {
   if (g_dev1ActiveProject == 12) {
     display.setTextSize(g_dev1NoticeFont);
     display.setTextColor(SSD1306_WHITE);
-    int msgY = (g_dev1NoticeFont == 1) ? 28 : ((g_dev1NoticeFont == 3) ? 18 : 23);
-    display.setCursor(dev1NoticeX, msgY);
-    display.print(g_dev1NoticeMsg);
+    if (g_dev1NoticeSpeed == 0 && dev1NoticeIsLong) {
+      display.setTextWrap(true);
+      display.setCursor(2, 16);
+      display.print(g_dev1NoticeMsg);
+      display.setTextWrap(false);
+    } else {
+      int msgY = (g_dev1NoticeFont == 1) ? 28 : ((g_dev1NoticeFont == 3) ? 18 : 23);
+      display.setCursor(dev1NoticeX, msgY);
+      display.print(g_dev1NoticeMsg);
+    }
     display.fillRect(0, 0, 128, 12, SSD1306_BLACK);
     drawDev1Header(badge);
     display.fillRect(0, 52, 128, 12, SSD1306_BLACK);
-    drawDev1Footer("LIVE");
+    char nStat[10];
+    if (g_dev1NoticeSpeed == 0) snprintf(nStat, sizeof(nStat), "STAT");
+    else snprintf(nStat, sizeof(nStat), "SPD:%d", g_dev1NoticeSpeed);
+    drawDev1Footer(nStat);
     display.display();
     return;
   }
@@ -281,7 +291,7 @@ void updateOledTelemetry() {
     case 7:  snprintf(l1, sizeof(l1), "Light: %.0f%%", d.ldrPercent); snprintf(l2, sizeof(l2), "Lux  : %.0f", d.ldrLuxEstimate); break;
     case 8:  snprintf(l1, sizeof(l1), "Temp: %.2fC", d.oneWireTempC); snprintf(l2, sizeof(l2), "Fahr: %.1fF", d.oneWireTempF); break;
     case 9:  snprintf(l1, sizeof(l1), "Lvl: %.0f%%", d.waterLevelPct); snprintf(l2, sizeof(l2), "Vol: %.0f L", d.waterVolumeLiters); break;
-    case 10: snprintf(l1, sizeof(l1), "Smoke: %.0fppm", d.mq2Ppm); snprintf(l2, sizeof(l2), d.vibTriggered ? "Flame: FIRE!" : (d.mq2AlarmActive ? "Alert: SMOKE!" : "Flame: SAFE")); break;
+    case 10: snprintf(l1, sizeof(l1), "Smoke:%.0fppm", d.smokePpm); snprintf(l2, sizeof(l2), d.flameDetected ? "Flame: FIRE!" : (d.smokeAlarmActive ? "Alert: SMOKE!" : "Flame: SAFE")); break;
     case 11: snprintf(l1, sizeof(l1), "TDS : %.0fppm", d.tdsPpm); snprintf(l2, sizeof(l2), "Volt: %.2fV", d.tdsVoltageV); break;
     default: break;
   }

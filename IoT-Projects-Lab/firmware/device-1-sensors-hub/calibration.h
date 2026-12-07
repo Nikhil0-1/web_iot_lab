@@ -42,14 +42,14 @@ struct SensorCalibration {
   float tankTotalHeightCm;      // Depth of empty tank in cm (sensor to bottom)
   float tankSensorOffsetCm;     // Margin above max water level
 
-  // P10: Water Flow Meter
-  float flowCalibrationFactor;  // Pulses per second per L/min (default 7.5 for YF-S201)
+  // P10: Fire & Smoke Alert (legacy flow calibration retained for EEPROM compatibility)
+  float flowCalibrationFactor;  // Legacy multiplier (default 7.5)
 
   // P11: TDS Water Quality
   float tdsKValue;              // Probe cell constant multiplier (default 1.0)
   float tdsTempCoeff;           // 0.02 (2% per degree C compensation)
 
-  // P12: MPU-6050 Accelerometer offsets
+  // P12: Digital Notice Board (legacy IMU offsets retained for EEPROM compatibility)
   float accelOffsetX;
   float accelOffsetY;
   float accelOffsetZ;

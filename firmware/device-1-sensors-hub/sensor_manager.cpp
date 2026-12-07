@@ -3,7 +3,9 @@
 #include <Wire.h>
 #include <Servo.h>
 
-// Global pulse counter for YF-S201 Flow Meter
+extern int g_dev1SmokeThreshold;
+
+// Global pulse counter (legacy)
 static volatile unsigned long g_flowPulses = 0;
 
 void IRAM_ATTR onFlowPulseInterrupt() {
@@ -129,9 +131,7 @@ SensorManager::SensorManager()
     _radarSweepEnabled(true),
     _lastFlowPulseCount(0),
     _ads1115Available(false),
-    _mpu6050Available(false),
-    _selectorAvailable(false),
-    _selectorPortState(0xFF)
+    _mpu6050Available(false)
 {
 }
 
@@ -139,7 +139,6 @@ void SensorManager::begin() {
   _bootTimeSec = millis() / 1000;
   initPins();
   initI2C();
-  initFlowInterrupt();
   initMPU6050();
 
   // Attach Radar Servo
@@ -154,9 +153,9 @@ void SensorManager::initPins() {
   digitalWrite(PIN_RADAR_TRIG, LOW);
   pinMode(PIN_RADAR_ECHO, INPUT);
 
-  // D8 is driven by the board's 74HC4051 selector.  Leave the ESP pin as a
-  // high-impedance input so the boot-safe pulldown and selected sensor own it.
-  pinMode(PIN_RAIN_DIGITAL, INPUT);
+  pinMode(PIN_RAIN_DIGITAL, INPUT_PULLUP);
+  pinMode(PIN_FLAME_DO, INPUT_PULLUP);
+  pinMode(PIN_VIB_SW420, INPUT);
 
   pinMode(PIN_ONEWIRE_BUS, INPUT_PULLUP);
   pinMode(PIN_DHT_DATA, INPUT_PULLUP);
@@ -175,42 +174,6 @@ void SensorManager::initI2C() {
     _ads1115Available = false;
     Serial.println(F("[I2C] ADS1115 not detected at 0x48. Using internal ADC / fallback profile."));
   }
-
-  // PCF8574 P0..P2 select the shared D8 source; P3 selects ADS1115 AIN1
-  // between MQ-2 and rain analog. P4/P5 are reserved for status LEDs.
-  Wire.beginTransmission(SELECTOR_PCF8574_I2C_ADDR);
-  if (Wire.endTransmission() == 0) {
-    _selectorAvailable = true;
-    // Boot-safe defaults: D8=LEVEL (000), AIN1=MQ2 (0), LEDs off (1).
-    _selectorPortState = 0xF0;
-    writeSelectorPort();
-    Serial.println(F("[I2C] Found PCF8574 selector/LED expander at 0x20."));
-  } else {
-    _selectorAvailable = false;
-    Serial.println(F("[I2C] PCF8574 selector not detected at 0x20; shared inputs remain at boot-safe defaults."));
-  }
-}
-
-void SensorManager::writeSelectorPort() {
-  if (!_selectorAvailable) return;
-  Wire.beginTransmission(SELECTOR_PCF8574_I2C_ADDR);
-  Wire.write(_selectorPortState);
-  Wire.endTransmission();
-  delayMicroseconds(SELECTOR_SETTLE_US);
-}
-
-void SensorManager::selectD8Source(uint8_t channel) {
-  _selectorPortState = (_selectorPortState & 0xF8) | (channel & 0x07);
-  writeSelectorPort();
-}
-
-void SensorManager::selectAin1Source(uint8_t channel) {
-  if (channel == AIN1_SELECTOR_RAIN_CH) {
-    _selectorPortState |= (1u << 3);
-  } else {
-    _selectorPortState &= ~(1u << 3);
-  }
-  writeSelectorPort();
 }
 
 void SensorManager::initFlowInterrupt() {
@@ -255,10 +218,10 @@ void SensorManager::update() {
     updateAnalogSensors();
   }
 
-  // 3. Flow Meter (P10)
-  if (now - _lastFlowMs >= INTERVAL_FLOW_MS) {
+  // 3. Fire & Smoke Alert (P10)
+  if (now - _lastFlowMs >= 250) {
     _lastFlowMs = now;
-    updateFlowMeter();
+    updateFireSmoke();
   }
 
   // 4. OneWire DS18B20 (P08)
@@ -329,14 +292,10 @@ void SensorManager::updateAnalogSensors() {
   telemetryManager.data.healthP07 = HEALTH_OK;
 
   // If ADS1115 is present, read high-precision 16-bit channels
-  int16_t adc0 = 0, adcMq2 = 0, adcRain = 0, adc2 = 0, adc3 = 0;
+  int16_t adc0 = 0, adc1 = 0, adc2 = 0, adc3 = 0;
   if (_ads1115Available) {
     adc0 = readADS1115(0); // MQ-135
-    selectAin1Source(AIN1_SELECTOR_MQ2_CH);
-    adcMq2 = readADS1115(ADS_CH_MQ2);
-    selectAin1Source(AIN1_SELECTOR_RAIN_CH);
-    adcRain = readADS1115(ADS_CH_RAIN);
-    selectAin1Source(AIN1_SELECTOR_MQ2_CH);
+    adc1 = readADS1115(1); // MQ-2 / Rain
     adc2 = readADS1115(2); // TDS
     adc3 = readADS1115(3); // Soil Moisture
   }
@@ -374,21 +333,20 @@ void SensorManager::updateAnalogSensors() {
     telemetryManager.data.mq2AlarmActive = false;
   } else {
     telemetryManager.data.healthP06 = HEALTH_OK;
-    telemetryManager.data.mq2RawAdc = adcMq2;
-    float vGas = (float)adcMq2 * (4.096f / 32768.0f);
+    telemetryManager.data.mq2RawAdc = adc1;
+    float vGas = (float)adc1 * (4.096f / 32768.0f);
     float ppm = constrain(vGas * 350.0f, 10.0f, 10000.0f);
     telemetryManager.data.mq2Ppm = ppm;
     telemetryManager.data.mq2AlarmActive = (ppm >= calibrationManager.cal.mq2ThresholdPpm);
   }
 
   // --- P02: Rainwatch AI ---
-  selectD8Source(D8_SELECTOR_RAIN_CH);
   bool rainDig = (digitalRead(PIN_RAIN_DIGITAL) == LOW);
   telemetryManager.data.rainDetected = rainDig;
-  telemetryManager.data.rainRawAdc = adcRain;
+  telemetryManager.data.rainRawAdc = adc1;
   float rainPct = 0.0f;
   if (_ads1115Available) {
-    rainPct = map(constrain(adcRain, calibrationManager.cal.rainFloodThresholdRaw, calibrationManager.cal.rainDryThresholdRaw),
+    rainPct = map(constrain(adc1, calibrationManager.cal.rainFloodThresholdRaw, calibrationManager.cal.rainDryThresholdRaw),
                   calibrationManager.cal.rainDryThresholdRaw, calibrationManager.cal.rainFloodThresholdRaw, 0, 100);
   } else {
     rainPct = rainDig ? 100.0f : 0.0f;
@@ -430,25 +388,29 @@ void SensorManager::updateAnalogSensors() {
 }
 
 // -----------------------------------------------------------------------------
-// P10: Water Flow Meter (YF-S201)
+// P10: Fire & Smoke Alert (MQ-2 Smoke + IR Optical Flame Sensor)
 // -----------------------------------------------------------------------------
+void SensorManager::updateFireSmoke() {
+  bool flame = (digitalRead(PIN_FLAME_DO) == LOW);
+  float ppm = _ads1115Available ? telemetryManager.data.mq2Ppm : 0.0f;
+  int thres = (g_dev1SmokeThreshold > 0) ? g_dev1SmokeThreshold : 300;
+
+  telemetryManager.data.flameDetected = flame;
+  telemetryManager.data.smokePpm = ppm;
+  telemetryManager.data.smokeThresholdPpm = thres;
+  telemetryManager.data.smokeAlarmActive = flame || (_ads1115Available && ppm >= (float)thres);
+
+  if (flame && !_ads1115Available) {
+    telemetryManager.data.healthP10 = HEALTH_OK;
+  } else if (!_ads1115Available) {
+    telemetryManager.data.healthP10 = HEALTH_DISCONNECTED;
+  } else {
+    telemetryManager.data.healthP10 = telemetryManager.data.healthP06;
+  }
+}
+
 void SensorManager::updateFlowMeter() {
-  noInterrupts();
-  unsigned long currentPulses = g_flowPulses;
-  interrupts();
-
-  unsigned long pulseDelta = currentPulses - _lastFlowPulseCount;
-  _lastFlowPulseCount = currentPulses;
-
-  // Calibration factor = 7.5 pulses/sec per L/min
-  float freqHz = (float)pulseDelta; // 1 second sample window
-  float lpm = freqHz / max(1.0f, calibrationManager.cal.flowCalibrationFactor);
-
-  telemetryManager.data.flowPulseCount = currentPulses;
-  telemetryManager.data.flowFrequencyHz = freqHz;
-  telemetryManager.data.flowRateLpm = max(0.0f, lpm);
-  telemetryManager.data.flowTotalLiters += (lpm / 60.0f);
-  telemetryManager.data.healthP10 = HEALTH_OK;
+  // Legacy flow helper retained cleanly
 }
 
 // -----------------------------------------------------------------------------
@@ -513,7 +475,6 @@ void SensorManager::updateDHT() {
 // -----------------------------------------------------------------------------
 void SensorManager::updateMPU6050() {
   // Read SW-420 Digital Shock
-  selectD8Source(D8_SELECTOR_VIBRATION_CH);
   bool shock = (digitalRead(PIN_VIB_SW420) == HIGH);
   telemetryManager.data.vibTriggered = shock;
 
@@ -552,7 +513,6 @@ void SensorManager::updateMPU6050() {
 // P09: Water Level Monitor (HC-SR04 Tank Headspace)
 // -----------------------------------------------------------------------------
 void SensorManager::updateWaterLevel() {
-  selectD8Source(D8_SELECTOR_LEVEL_CH);
   unsigned long echoUs = 0;
   float emptyDistanceCm = readUltrasonicCm(PIN_LEVEL_TRIG, PIN_LEVEL_ECHO, echoUs);
 

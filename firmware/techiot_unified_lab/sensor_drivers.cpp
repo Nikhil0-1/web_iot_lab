@@ -236,8 +236,8 @@ void ProjectDataHandler::activateProject(uint8_t projectNum) {
       }
       break;
 
-    case 10: // Fire & Smoke Alert (Flame DO + MQ-2 + Buzzer)
-      pinMode(PIN_AUX_DIGITAL, INPUT);
+    case 10: // Fire & Smoke Alert (Flame DO on D6/GPIO26 + MQ-2 + Buzzer)
+      pinMode(PIN_ONEWIRE_BUS, INPUT_PULLUP);
       pinMode(PIN_BUZZER_ALERT, OUTPUT);
       digitalWrite(PIN_BUZZER_ALERT, LOW);
       break;
@@ -531,8 +531,8 @@ void ProjectDataHandler::update(uint8_t activeProject) {
       int raw = readAnalogMvOrRaw(1, usedAds);
       data.rawAdc = raw;
       int scaled10 = usedAds ? map(constrain(raw, 0, 26000), 0, 26000, 0, 1023) : raw;
-      data.gasPpm = constrain(map(scaled10, 50, 950, 25, 1200), 10, 3000);
-      data.flameDetected = (digitalRead(PIN_AUX_DIGITAL) == LOW);
+      data.gasPpm = (scaled10 <= 5) ? 0.0f : (float)constrain(map(scaled10, 5, 950, 15, 1200), 0, 3000);
+      data.flameDetected = (digitalRead(PIN_ONEWIRE_BUS) == LOW);
       int thres = (data.smokeThresholdPpm > 0) ? data.smokeThresholdPpm : 300;
       data.gasAlarm = data.flameDetected || (data.gasPpm >= (float)thres);
       digitalWrite(PIN_BUZZER_ALERT, data.gasAlarm ? HIGH : LOW);

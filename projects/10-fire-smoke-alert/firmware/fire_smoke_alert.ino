@@ -7,7 +7,7 @@
   #include <ESP8266WebServer.h>
   ESP8266WebServer server(80);
   #define PIN_MQ2_AO     A0
-  #define PIN_FLAME_DO   15 // D8 (GPIO15)
+  #define PIN_FLAME_DO   12 // D6 (GPIO12, INPUT_PULLUP, active LOW)
   #define PIN_BUZZER     14 // D5 (GPIO14)
   #define PIN_OLED_SDA   4  // D2
   #define PIN_OLED_SCL   5  // D1
@@ -65,13 +65,14 @@ void drawOled() {
     display.setCursor(18, 2);
     display.print(F("TechIoTWarriors"));
     display.setTextColor(SSD1306_WHITE);
-    display.setCursor(10, 19);
+    display.setCursor(10, 17);
     display.print(F("Device IP Address"));
-    display.drawRoundRect(4, 30, 120, 16, 3, SSD1306_WHITE);
-    display.setCursor(10, 34);
+    display.drawRoundRect(4, 28, 120, 15, 3, SSD1306_WHITE);
+    display.setCursor(10, 32);
     display.print(activeIp);
-    display.setCursor(2, 53);
-    display.print(F("Waiting for Dashboard."));
+    display.setCursor(2, 50);
+    display.print(F("Waiting for Dashboard"));
+    for (uint8_t i = 0; i < (animFrame % 4); i++) display.print('.');
     display.display();
     return;
   }
@@ -121,7 +122,22 @@ void setup() {
   Serial.begin(115200);
   Wire.begin(PIN_OLED_SDA, PIN_OLED_SCL);
   oledReady = display.begin(SSD1306_SWITCHCAPVCC, 0x3C) || display.begin(SSD1306_SWITCHCAPVCC, 0x3D);
-  pinMode(PIN_FLAME_DO, INPUT);
+  if (oledReady) {
+    for (int pct = 20; pct <= 100; pct += 20) {
+      display.clearDisplay();
+      display.setTextWrap(false);
+      display.drawRoundRect(2, 2, 124, 60, 4, SSD1306_WHITE);
+      display.setTextColor(SSD1306_WHITE);
+      display.setTextSize(1);
+      display.setCursor(18, 12); display.print(F("TechIoTWarriors"));
+      display.setCursor(14, 25); display.print(F("Fire & Smoke P10"));
+      display.drawRoundRect(16, 40, 96, 10, 2, SSD1306_WHITE);
+      display.fillRect(18, 42, map(pct, 0, 100, 0, 92), 6, SSD1306_WHITE);
+      display.display();
+      delay(80);
+    }
+  }
+  pinMode(PIN_FLAME_DO, INPUT_PULLUP);
   pinMode(PIN_BUZZER, OUTPUT);
   digitalWrite(PIN_BUZZER, LOW);
 
@@ -131,6 +147,22 @@ void setup() {
   while (WiFi.status() != WL_CONNECTED && tries < 20) { delay(350); tries++; }
   if (WiFi.status() == WL_CONNECTED) activeIp = WiFi.localIP().toString();
   else { WiFi.mode(WIFI_AP); WiFi.softAP(AP_SSID, AP_PASS); activeIp = WiFi.softAPIP().toString(); }
+
+  if (oledReady) {
+    display.clearDisplay();
+    display.setTextWrap(false);
+    display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
+    display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+    display.setTextSize(1);
+    display.setCursor(18, 3); display.print(F("TechIoTWarriors"));
+    display.setTextColor(SSD1306_WHITE);
+    display.setCursor(25, 17); display.print(F("IoT Smart Lab"));
+    display.drawRoundRect(4, 28, 120, 17, 3, SSD1306_WHITE);
+    display.setCursor(10, 33); display.print(F("IP: ")); display.print(activeIp);
+    display.setCursor(18, 52); display.print(F("Project 10 Ready"));
+    display.display();
+    delay(2500);
+  }
   drawOled();
 
   server.onNotFound([]() {
@@ -141,7 +173,7 @@ void setup() {
   server.on(F("/api/device"), HTTP_GET, []() { addCors(); server.send(200, F("application/json"), "{\"deviceId\":\"techiot-p10\",\"ip\":\"" + activeIp + "\",\"supportedProjects\":[\"10-fire-smoke-alert\",\"10\",\"fire-smoke-alert\"]}"); });
   server.on(F("/api/project/select"), HTTP_POST, []() { addCors(); dashboardActive = true; lastHeartbeatMs = millis(); drawOled(); server.send(200, F("application/json"), F("{\"success\":true,\"activeProject\":10}")); });
   server.on(F("/api/project/disconnect"), HTTP_POST, []() { addCors(); dashboardActive = false; drawOled(); server.send(200, F("application/json"), F("{\"success\":true,\"activeProject\":0}")); });
-  server.on(F("/api/readings"), HTTP_GET, []() {
+  auto sendReadings = []() {
     addCors(); dashboardActive = true; lastHeartbeatMs = millis();
     JsonDocument doc;
     doc["projectId"] = "10-fire-smoke-alert";
@@ -155,13 +187,19 @@ void setup() {
     r["smokeThreshold"] = smokeThreshold;
     String out; serializeJson(doc, out);
     server.send(200, F("application/json"), out);
-  });
+  };
+  server.on(F("/api/readings"), HTTP_GET, sendReadings);
+  server.on(F("/api/fire"), HTTP_GET, sendReadings);
   server.on(F("/api/command"), HTTP_POST, []() {
     addCors();
     JsonDocument doc;
     if (deserializeJson(doc, server.arg("plain"))) { server.send(400, F("application/json"), F("{\"error\":\"Invalid JSON\"}")); return; }
     if (!doc["smokeThreshold"].isNull()) smokeThreshold = constrain(doc["smokeThreshold"].as<int>(), 100, 1000);
-    server.send(200, F("application/json"), F("{\"success\":true}"));
+    alarmActive = flameDetected || (smokePpm >= smokeThreshold);
+    dashboardActive = true;
+    lastHeartbeatMs = millis();
+    drawOled();
+    server.send(200, F("application/json"), "{\"success\":true,\"smokeThreshold\":" + String(smokeThreshold) + "}");
   });
   server.begin();
 }
@@ -176,7 +214,7 @@ void loop() {
 #if defined(ESP32)
     maxAdc = 4095;
 #endif
-    smokePpm = constrain(map(raw, 50, maxAdc, 25, 1200), 10, 2000);
+    smokePpm = (raw <= 5) ? 0 : constrain(map(raw, 5, maxAdc, 15, 1200), 0, 2000);
     flameDetected = (digitalRead(PIN_FLAME_DO) == LOW);
     alarmActive = flameDetected || (smokePpm >= smokeThreshold);
     digitalWrite(PIN_BUZZER, alarmActive ? HIGH : LOW);

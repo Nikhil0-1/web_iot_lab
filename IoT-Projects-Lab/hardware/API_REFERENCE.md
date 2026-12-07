@@ -73,9 +73,9 @@ Bulk telemetry dump of all available sensor data.
     "ldr": { "raw": 680, "lux": 450.0, "label": "Daylight" },
     "ds18b20": { "temp_c": 24.8 },
     "water_level": { "distance_cm": 15.0, "level_pct": 75.0 },
-    "flow": { "rate_lpm": 2.5, "total_liters": 125.0, "pulse_count": 56250 },
+    "fire_smoke": { "smoke_ppm": 65.0, "flame_detected": false, "alarm_active": false, "threshold_ppm": 300 },
     "tds": { "raw": 450, "ppm": 320.0, "quality": "Acceptable" },
-    "imu": { "ax": 0.02, "ay": -0.01, "az": 9.78, "gx": 0.5, "gy": -0.3, "gz": 0.1, "tilt_deg": 2.1, "vibration": false }
+    "notice": { "active_message": "TECH IOT WARRIORS: P12 READY", "scroll_speed": 2, "font_size": 2, "align": "center" }
   }
 }
 ```
@@ -251,9 +251,9 @@ All errors follow this format:
 - `GET /api/dustbin` — Returns lid position, ultrasonic fill level percentage, and IR proximity status.
 - `POST /api/lid` — Payload: `{"action": "open" | "close" | "auto"}`.
 
-### Project 29 · Fire & Smoke Alert
-- `GET /api/fire` — Returns MQ-2 smoke PPM, flame detector status, threshold, and alarm state.
-- `POST /api/threshold` — Payload: `{"smokeThreshold": 350}`.
+### Project 29 · Water Flow Meter
+- `GET /api/readings?project=29` — Returns real-time flow rate (L/min), cumulative liters, pulse count, and calibration factor.
+- `POST /api/command` — Payload: `{"calibrationFactor": 7.5}` or `{"command": "flow_reset_total"}`.
 
 ### Project 30 · Intrusion Detection Alarm
 - `GET /api/alarm` — Returns PIR motion state, armed status, siren state, and zone telemetry.

@@ -76,7 +76,11 @@ struct Device1Telemetry {
   float waterVolumeLiters;
   SensorHealth healthP09;
 
-  // Project 10: Water Flow Meter (YF-S201)
+  // Project 10: Fire & Smoke Alert (MQ-2 Smoke + IR Flame)
+  float smokePpm;
+  bool flameDetected;
+  bool smokeAlarmActive;
+  int smokeThresholdPpm;
   float flowRateLpm;
   float flowTotalLiters;
   unsigned long flowPulseCount;
@@ -89,7 +93,7 @@ struct Device1Telemetry {
   float tdsVoltageV;
   SensorHealth healthP11;
 
-  // Project 12: Vibration & Tilt (MPU-6050 + SW-420)
+  // Project 12: Digital Notice Board (SSD1306 OLED) & Legacy IMU
   float tiltPitchDeg;
   float tiltRollDeg;
   float tiltTotalG;

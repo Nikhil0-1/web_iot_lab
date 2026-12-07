@@ -42,7 +42,9 @@ bool isLongMsg = false;
 bool oledReady = false;
 bool dashboardActive = false;
 unsigned long lastScrollMs = 0;
+unsigned long lastIdleAnimMs = 0;
 unsigned long lastHeartbeatMs = 0;
+uint8_t idleDots = 0;
 String activeIp = "192.168.4.1";
 
 void addCors() {
@@ -77,37 +79,53 @@ void drawOledFrame() {
   display.setTextWrap(false);
 
   if (!dashboardActive) {
-    display.setCursor(18, 4);
+    display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
+    display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+    display.setCursor(18, 3);
     display.print(F("TechIoTWarriors"));
-    display.drawLine(0, 15, 127, 15, SSD1306_WHITE);
-    display.setCursor(10, 22);
+    display.setTextColor(SSD1306_WHITE);
+    display.setCursor(10, 19);
     display.print(F("Device IP Address"));
-    display.drawRoundRect(4, 33, 120, 15, 3, SSD1306_WHITE);
-    display.setCursor(10, 37);
+    display.drawRoundRect(4, 30, 120, 15, 3, SSD1306_WHITE);
+    display.setCursor(10, 34);
     display.print(activeIp);
-    display.setCursor(2, 54);
-    display.print(F("Waiting for Dashboard."));
+    display.setCursor(2, 52);
+    display.print(F("Waiting for Dashboard"));
+    for (uint8_t i = 0; i < (idleDots % 4); i++) display.print('.');
     display.display();
     return;
   }
 
-  display.setCursor(2, 1);
-  display.print(F("TechIoTWarriors"));
-  display.setCursor(106, 1);
-  display.print(F("P12"));
-  display.drawLine(0, 11, 127, 11, SSD1306_WHITE);
-
   display.setTextSize(fontSize);
-  int msgY = (fontSize == 1) ? 28 : (fontSize == 3 ? 20 : 24);
-  display.setCursor(textX, msgY);
-  display.print(noticeMsg);
+  display.setTextColor(SSD1306_WHITE);
+  if (scrollSpeed == 0 && isLongMsg) {
+    display.setTextWrap(true);
+    display.setCursor(2, 16);
+    display.print(noticeMsg);
+    display.setTextWrap(false);
+  } else {
+    int msgY = (fontSize == 1) ? 28 : (fontSize == 3 ? 18 : 23);
+    display.setCursor(textX, msgY);
+    display.print(noticeMsg);
+  }
 
-  display.drawLine(0, 52, 127, 52, SSD1306_WHITE);
+  display.fillRect(0, 0, 128, 12, SSD1306_BLACK);
+  display.fillRect(0, 0, 128, 11, SSD1306_WHITE);
+  display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
   display.setTextSize(1);
+  display.setCursor(2, 2);
+  display.print(F("TechIoTWarriors"));
+  display.setCursor(106, 2);
+  display.print(F("P12"));
+
+  display.fillRect(0, 52, 128, 12, SSD1306_BLACK);
+  display.setTextColor(SSD1306_WHITE);
+  display.drawLine(0, 52, 127, 52, SSD1306_WHITE);
   display.setCursor(2, 55);
   display.print(activeIp);
   display.setCursor(92, 55);
-  display.print(scrollSpeed == 0 ? F("STATIC") : (String("SPD:") + String(scrollSpeed)));
+  if (scrollSpeed == 0) display.print(F("STATIC"));
+  else { display.print(F("SPD:")); display.print(scrollSpeed); }
   display.display();
 }
 
@@ -115,6 +133,21 @@ void setup() {
   Serial.begin(115200);
   Wire.begin(PIN_OLED_SDA, PIN_OLED_SCL);
   oledReady = display.begin(SSD1306_SWITCHCAPVCC, 0x3C) || display.begin(SSD1306_SWITCHCAPVCC, 0x3D);
+  if (oledReady) {
+    for (int pct = 20; pct <= 100; pct += 20) {
+      display.clearDisplay();
+      display.setTextWrap(false);
+      display.drawRoundRect(2, 2, 124, 60, 4, SSD1306_WHITE);
+      display.setTextColor(SSD1306_WHITE);
+      display.setTextSize(1);
+      display.setCursor(18, 12); display.print(F("TechIoTWarriors"));
+      display.setCursor(14, 25); display.print(F("Notice Board P12"));
+      display.drawRoundRect(16, 40, 96, 10, 2, SSD1306_WHITE);
+      display.fillRect(18, 42, map(pct, 0, 100, 0, 92), 6, SSD1306_WHITE);
+      display.display();
+      delay(80);
+    }
+  }
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -122,6 +155,22 @@ void setup() {
   while (WiFi.status() != WL_CONNECTED && tries < 20) { delay(350); tries++; }
   if (WiFi.status() == WL_CONNECTED) activeIp = WiFi.localIP().toString();
   else { WiFi.mode(WIFI_AP); WiFi.softAP(AP_SSID, AP_PASS); activeIp = WiFi.softAPIP().toString(); }
+
+  if (oledReady) {
+    display.clearDisplay();
+    display.setTextWrap(false);
+    display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
+    display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+    display.setTextSize(1);
+    display.setCursor(18, 3); display.print(F("TechIoTWarriors"));
+    display.setTextColor(SSD1306_WHITE);
+    display.setCursor(25, 17); display.print(F("IoT Smart Lab"));
+    display.drawRoundRect(4, 28, 120, 17, 3, SSD1306_WHITE);
+    display.setCursor(10, 33); display.print(F("IP: ")); display.print(activeIp);
+    display.setCursor(18, 52); display.print(F("Project 12 Ready"));
+    display.display();
+    delay(2500);
+  }
 
   recalcMetrics();
   drawOledFrame();
@@ -151,13 +200,25 @@ void setup() {
     drawOledFrame();
     server.send(200, F("application/json"), F("{\"success\":true,\"activeProject\":0}"));
   });
-  server.on(F("/api/readings"), HTTP_GET, []() {
+  auto sendNoticeJson = []() {
     addCors();
     dashboardActive = true;
     lastHeartbeatMs = millis();
-    server.send(200, F("application/json"), "{\"projectId\":\"12-digital-notice-board\",\"active_message\":\"" + noticeMsg + "\",\"scroll_speed\":" + String(scrollSpeed) + ",\"font_size\":" + String(fontSize) + ",\"ip\":\"" + activeIp + "\"}");
-  });
-  server.on(F("/api/command"), HTTP_POST, []() {
+    JsonDocument doc;
+    doc["projectId"] = "12-digital-notice-board";
+    doc["active_message"] = noticeMsg;
+    doc["activeMessage"] = noticeMsg;
+    doc["scroll_speed"] = scrollSpeed;
+    doc["font_size"] = fontSize;
+    doc["align"] = textAlign;
+    doc["ip"] = activeIp;
+    doc["status"] = "ready";
+    String out; serializeJson(doc, out);
+    server.send(200, F("application/json"), out);
+  };
+  server.on(F("/api/readings"), HTTP_GET, sendNoticeJson);
+  server.on(F("/api/notice"), HTTP_GET, sendNoticeJson);
+  auto handleNoticePost = []() {
     addCors();
     JsonDocument doc;
     if (deserializeJson(doc, server.arg("plain"))) {
@@ -169,7 +230,7 @@ void setup() {
       noticeMsg.trim();
       if (noticeMsg.length() > 160) noticeMsg = noticeMsg.substring(0, 160);
     }
-    if (!doc["speed"].isNull()) scrollSpeed = doc["speed"].as<int>();
+    if (!doc["speed"].isNull()) scrollSpeed = constrain(doc["speed"].as<int>(), 0, 6);
     if (!doc["fontSize"].isNull()) fontSize = constrain(doc["fontSize"].as<int>(), 1, 3);
     if (!doc["align"].isNull()) textAlign = doc["align"].as<String>();
     dashboardActive = true;
@@ -177,13 +238,20 @@ void setup() {
     recalcMetrics();
     drawOledFrame();
     server.send(200, F("application/json"), F("{\"success\":true}"));
-  });
+  };
+  server.on(F("/api/command"), HTTP_POST, handleNoticePost);
+  server.on(F("/api/notice"), HTTP_POST, handleNoticePost);
   server.begin();
 }
 
 void loop() {
   server.handleClient();
   unsigned long now = millis();
+  if (!dashboardActive && now - lastIdleAnimMs >= 450) {
+    lastIdleAnimMs = now;
+    idleDots++;
+    drawOledFrame();
+  }
   if (dashboardActive && now - lastHeartbeatMs > 15000) {
     dashboardActive = false;
     drawOledFrame();

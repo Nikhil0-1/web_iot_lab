@@ -3,7 +3,9 @@
 #include <Wire.h>
 #include <Servo.h>
 
-// Global pulse counter for YF-S201 Flow Meter
+extern int g_dev1SmokeThreshold;
+
+// Global pulse counter (legacy)
 static volatile unsigned long g_flowPulses = 0;
 
 void IRAM_ATTR onFlowPulseInterrupt() {
@@ -137,7 +139,6 @@ void SensorManager::begin() {
   _bootTimeSec = millis() / 1000;
   initPins();
   initI2C();
-  initFlowInterrupt();
   initMPU6050();
 
   // Attach Radar Servo
@@ -153,6 +154,7 @@ void SensorManager::initPins() {
   pinMode(PIN_RADAR_ECHO, INPUT);
 
   pinMode(PIN_RAIN_DIGITAL, INPUT_PULLUP);
+  pinMode(PIN_FLAME_DO, INPUT_PULLUP);
   pinMode(PIN_VIB_SW420, INPUT);
 
   pinMode(PIN_ONEWIRE_BUS, INPUT_PULLUP);
@@ -216,10 +218,10 @@ void SensorManager::update() {
     updateAnalogSensors();
   }
 
-  // 3. Flow Meter (P10)
-  if (now - _lastFlowMs >= INTERVAL_FLOW_MS) {
+  // 3. Fire & Smoke Alert (P10)
+  if (now - _lastFlowMs >= 250) {
     _lastFlowMs = now;
-    updateFlowMeter();
+    updateFireSmoke();
   }
 
   // 4. OneWire DS18B20 (P08)
@@ -386,25 +388,29 @@ void SensorManager::updateAnalogSensors() {
 }
 
 // -----------------------------------------------------------------------------
-// P10: Water Flow Meter (YF-S201)
+// P10: Fire & Smoke Alert (MQ-2 Smoke + IR Optical Flame Sensor)
 // -----------------------------------------------------------------------------
+void SensorManager::updateFireSmoke() {
+  bool flame = (digitalRead(PIN_FLAME_DO) == LOW);
+  float ppm = _ads1115Available ? telemetryManager.data.mq2Ppm : 0.0f;
+  int thres = (g_dev1SmokeThreshold > 0) ? g_dev1SmokeThreshold : 300;
+
+  telemetryManager.data.flameDetected = flame;
+  telemetryManager.data.smokePpm = ppm;
+  telemetryManager.data.smokeThresholdPpm = thres;
+  telemetryManager.data.smokeAlarmActive = flame || (_ads1115Available && ppm >= (float)thres);
+
+  if (flame && !_ads1115Available) {
+    telemetryManager.data.healthP10 = HEALTH_OK;
+  } else if (!_ads1115Available) {
+    telemetryManager.data.healthP10 = HEALTH_DISCONNECTED;
+  } else {
+    telemetryManager.data.healthP10 = telemetryManager.data.healthP06;
+  }
+}
+
 void SensorManager::updateFlowMeter() {
-  noInterrupts();
-  unsigned long currentPulses = g_flowPulses;
-  interrupts();
-
-  unsigned long pulseDelta = currentPulses - _lastFlowPulseCount;
-  _lastFlowPulseCount = currentPulses;
-
-  // Calibration factor = 7.5 pulses/sec per L/min
-  float freqHz = (float)pulseDelta; // 1 second sample window
-  float lpm = freqHz / max(1.0f, calibrationManager.cal.flowCalibrationFactor);
-
-  telemetryManager.data.flowPulseCount = currentPulses;
-  telemetryManager.data.flowFrequencyHz = freqHz;
-  telemetryManager.data.flowRateLpm = max(0.0f, lpm);
-  telemetryManager.data.flowTotalLiters += (lpm / 60.0f);
-  telemetryManager.data.healthP10 = HEALTH_OK;
+  // Legacy flow helper retained cleanly
 }
 
 // -----------------------------------------------------------------------------

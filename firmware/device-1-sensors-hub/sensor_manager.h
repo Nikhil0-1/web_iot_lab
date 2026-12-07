@@ -21,9 +21,6 @@ public:
 private:
   // Hardware subsystem initializers
   void initI2C();
-  void writeSelectorPort();
-  void selectD8Source(uint8_t channel);
-  void selectAin1Source(uint8_t channel);
   void initPins();
   void initFlowInterrupt();
   void initMPU6050();
@@ -33,6 +30,7 @@ private:
   void updateAnalogSensors();
   void updateDHT();
   void updateOneWire();
+  void updateFireSmoke();
   void updateFlowMeter();
   void updateMPU6050();
   void updateWaterLevel();
@@ -65,8 +63,6 @@ private:
   // ADS1115 state flag
   bool _ads1115Available;
   bool _mpu6050Available;
-  bool _selectorAvailable;
-  uint8_t _selectorPortState;
 };
 
 extern SensorManager sensorManager;

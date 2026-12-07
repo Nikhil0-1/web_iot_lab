@@ -32,7 +32,7 @@
 
 // --- PROJECT 02: RAINWATCH AI (Rain Grid Sensor & LM393) ---
 // Digital threshold trigger on GPIO; Analog intensity routed via ADS1115 AIN1 or A0
-#define PIN_RAIN_DIGITAL       15   // D8 (GPIO15): Selected through the board D8 mux
+#define PIN_RAIN_DIGITAL       15   // D8 (GPIO15): Active LOW rain trigger (comparator DO)
 #define ADS_CH_RAIN             1   // ADS1115 AIN1 (or direct A0 in single-ADC mode)
 
 // --- PROJECT 03: TerraIQ (Capacitive Soil Moisture Probe v1.2) ---
@@ -62,19 +62,20 @@
 // --- PROJECT 09: Water Level Monitor (HC-SR04 Overhead Ultrasonic) ---
 // Measures empty headspace distance in reservoir/tank.
 #define PIN_LEVEL_TRIG         16   // D0 (GPIO16): Shared Trig bus (triggered sequentially, not concurrently)
-#define PIN_LEVEL_ECHO         15   // D8 (GPIO15): Selected through the board D8 mux
+#define PIN_LEVEL_ECHO         15   // D8 (GPIO15): Echo input via 1k/2k level-divider
 
-// --- PROJECT 10: Water Flow Meter (YF-S201 Hall-Effect Flow Sensor) ---
-// Pulse output: ~450 pulses per liter (7.5 Hz per L/min). Requires hardware interrupt pin.
-#define PIN_FLOW_PULSE         14   // D5 (GPIO14, Interrupt enabled)
+// --- PROJECT 10: Fire & Smoke Alert (MQ-2 Smoke + IR Optical Flame) ---
+// IR Flame comparator DO on GPIO14 (D5, INPUT_PULLUP, active LOW). MQ-2 on ADS1115 AIN1.
+#define PIN_FLAME_DO           14   // D5 (GPIO14): Active LOW IR Flame DO
+#define PIN_FLOW_PULSE         14   // Legacy alias (D5)
 
 // --- PROJECT 11: TDS Water Quality Monitor (Analog TDS Probe) ---
 // 0–2.3V Analog excitation signal. 0–1000+ PPM dissolved solids.
 #define ADS_CH_TDS              2   // ADS1115 AIN2
 
-// --- PROJECT 12: Vibration & Tilt Monitor (MPU-6050 6-DOF IMU + SW-420) ---
-// MPU-6050 communicates on I2C (Addr 0x68). SW-420 provides digital shock trigger.
-#define PIN_VIB_SW420          15   // D8 (GPIO15): Selected through the board D8 mux
+// --- PROJECT 12: Digital Notice Board (SSD1306 128x64 I2C OLED Display) ---
+// Shared I2C OLED (0x3C/0x3D on D1 SCL / D2 SDA). Legacy SW-420 pin retained for PCB header compatibility.
+#define PIN_VIB_SW420          15   // Legacy PCB header D8 (GPIO15)
 
 // =============================================================================
 // ELECTRICAL LEVEL SAFETY RULES:

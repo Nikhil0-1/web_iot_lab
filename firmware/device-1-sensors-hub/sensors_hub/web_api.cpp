@@ -352,6 +352,8 @@ void WebApiServer::handleCommand() {
     resp["active_message"] = g_dev1NoticeMsg;
   } else if (!doc["smokeThreshold"].isNull()) {
     g_dev1SmokeThreshold = constrain(doc["smokeThreshold"].as<int>(), 100, 1000);
+    telemetryManager.data.smokeThresholdPpm = g_dev1SmokeThreshold;
+    telemetryManager.data.smokeAlarmActive = telemetryManager.data.flameDetected || (telemetryManager.data.smokePpm >= (float)g_dev1SmokeThreshold);
     resp["success"] = true;
     resp["smokeThreshold"] = g_dev1SmokeThreshold;
   } else if (strcmp(cmd, "radar_sweep_enable") == 0) {

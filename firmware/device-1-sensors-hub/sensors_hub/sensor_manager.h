@@ -30,6 +30,7 @@ private:
   void updateAnalogSensors();
   void updateDHT();
   void updateOneWire();
+  void updateFireSmoke();
   void updateFlowMeter();
   void updateMPU6050();
   void updateWaterLevel();
