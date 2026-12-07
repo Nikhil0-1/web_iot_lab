@@ -249,8 +249,11 @@ class LdrApp {
         if (this.dom.sunContainer) this.dom.sunContainer.style.background = 'radial-gradient(circle at center, #334155 0%, #0f172a 100%)';
       } else {
         this.dom.sunCore.style.background = 'radial-gradient(circle at 35% 35%, #fef08a 0%, #eab308 100%)';
-        this.dom.sunCore.style.boxShadow = `0 0 ${20 + percent * 0.4}px rgba(234, 179, 8, 0.7)`;
-        if (this.dom.sunContainer) this.dom.sunContainer.style.background = 'radial-gradient(circle at center, #fefce8 0%, #ede9fe 100%)';
+        this.dom.sunCore.style.boxShadow = `0 0 ${24 + percent * 0.55}px rgba(234, 179, 8, 0.85)`;
+        if (this.dom.sunContainer) {
+          const glow = Math.min(0.45, 0.08 + (percent / 100) * 0.35);
+          this.dom.sunContainer.style.background = `radial-gradient(circle at center, rgba(250, 204, 21, ${glow}) 0%, #090e1c 80%)`;
+        }
       }
     }
 
@@ -270,5 +273,41 @@ class LdrApp {
 document.addEventListener('DOMContentLoaded', () => {
   const app = new LdrApp();
   app.init();
+  if (window.HardwareBuzzerUI) HardwareBuzzerUI.attach({ getHardwareFn: () => app.hardware, projectNumber: 7 });
+  document.querySelectorAll('.scenario-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.scenario-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
+  // Animated photon / starfield canvas in Sky Dome
+  const skyCanvas = document.getElementById('ldr-sky-canvas');
+  if (skyCanvas) {
+    const ctx = skyCanvas.getContext('2d');
+    const motes = Array.from({ length: 34 }, () => ({
+      x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2,
+      vx: (Math.random() - 0.5) * 0.0012, vy: (Math.random() - 0.5) * 0.0012,
+      ph: Math.random() * Math.PI * 2
+    }));
+    const drawSky = () => {
+      const w = skyCanvas.width = skyCanvas.parentElement ? skyCanvas.parentElement.clientWidth : 480;
+      const h = skyCanvas.height = skyCanvas.parentElement ? skyCanvas.parentElement.clientHeight : 220;
+      ctx.clearRect(0, 0, w, h);
+      const valPct = parseFloat(document.getElementById('primary-light-value')?.textContent) || 55;
+      motes.forEach((m) => {
+        m.x = (m.x + m.vx + 1) % 1;
+        m.y = (m.y + m.vy + 1) % 1;
+        m.ph += 0.05;
+        const alpha = (0.25 + 0.55 * Math.abs(Math.sin(m.ph))) * (valPct < 25 ? 0.85 : 0.55);
+        ctx.fillStyle = valPct < 25 ? `rgba(148,163,184,${alpha})` : `rgba(253,224,71,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      requestAnimationFrame(drawSky);
+    };
+    requestAnimationFrame(drawSky);
+  }
   window.ldrApp = app;
 });

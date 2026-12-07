@@ -12,6 +12,9 @@ extern int g_dev1NoticeFont;
 extern String g_dev1NoticeAlign;
 extern bool g_dev1NoticeDirty;
 extern int g_dev1SmokeThreshold;
+extern bool g_dev1BuzzerActive;
+extern bool g_dev1BuzzerMuted;
+extern void triggerDev1BuzzerChirp(uint16_t durationMs);
 
 static uint8_t parseHub1ProjId(const String& idRaw) {
   String id = idRaw;
@@ -205,10 +208,12 @@ void WebApiServer::handleProjectSelect() {
   g_dev1ActiveProject = n;
   g_dev1ActiveClientId = doc["clientId"] | "";
   g_dev1LastHeartbeatMs = millis();
+  triggerDev1BuzzerChirp(85);
 
   StaticJsonDocument<192> resp;
   resp["success"] = true;
   resp["activeProject"] = g_dev1ActiveProject;
+  resp["buzzerMuted"] = g_dev1BuzzerMuted;
   String res; serializeJson(resp, res);
   _server.send(200, F("application/json"), res);
 }
@@ -223,6 +228,8 @@ void WebApiServer::handleProjectDisconnect() {
   if (g_dev1ActiveClientId.length() == 0 || reqClient.length() == 0 || reqClient == g_dev1ActiveClientId) {
     g_dev1ActiveProject = 0;
     g_dev1ActiveClientId = "";
+    g_dev1BuzzerActive = false;
+    digitalWrite(PIN_BUZZER, LOW);
   }
   _server.send(200, F("application/json"), F("{\"success\":true,\"activeProject\":0}"));
 }
@@ -348,8 +355,25 @@ void WebApiServer::handleCommand() {
     if (!doc["fontSize"].isNull()) g_dev1NoticeFont = constrain(doc["fontSize"].as<int>(), 1, 3);
     if (!doc["align"].isNull()) g_dev1NoticeAlign = doc["align"].as<String>();
     g_dev1NoticeDirty = true;
+    triggerDev1BuzzerChirp(70);
     resp["success"] = true;
     resp["active_message"] = g_dev1NoticeMsg;
+  } else if (strcmp(cmd, "buzzer_mute") == 0) {
+    g_dev1BuzzerMuted = true;
+    g_dev1BuzzerActive = false;
+    digitalWrite(PIN_BUZZER, LOW);
+    resp["success"] = true;
+    resp["buzzerMuted"] = true;
+  } else if (strcmp(cmd, "buzzer_unmute") == 0) {
+    g_dev1BuzzerMuted = false;
+    triggerDev1BuzzerChirp(60);
+    resp["success"] = true;
+    resp["buzzerMuted"] = false;
+  } else if (strcmp(cmd, "buzzer_test") == 0) {
+    g_dev1BuzzerMuted = false;
+    triggerDev1BuzzerChirp(180);
+    resp["success"] = true;
+    resp["buzzerTest"] = true;
   } else if (!doc["smokeThreshold"].isNull()) {
     g_dev1SmokeThreshold = constrain(doc["smokeThreshold"].as<int>(), 100, 1000);
     telemetryManager.data.smokeThresholdPpm = g_dev1SmokeThreshold;

@@ -6,16 +6,65 @@
 let currentMode = 'sim';
 let hwAdapter = null;
 let incidentEvents = [];
+let smokeChart = null;
+let smokeHistory = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   SmokeSim.init();
+  if (typeof MiniTimeSeriesChart !== 'undefined') {
+    smokeChart = new MiniTimeSeriesChart('#smoke-chart', {
+      maxPoints: 30,
+      lineColor: '#ef4444',
+      fillColor: 'rgba(239, 68, 68, 0.16)',
+      unit: ' PPM',
+      min: 0,
+      max: 800,
+      precision: 0
+    });
+  }
+  if (window.HardwareBuzzerUI) {
+    HardwareBuzzerUI.attach({ containerId: 'hw-controls-panel', getHardwareFn: () => hwAdapter, projectNumber: 10 });
+  }
+  document.querySelectorAll('.scenario-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.scenario-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
   const ipInput = document.getElementById('hw-ip-input');
   if (ipInput && window.UniversalHubManager) {
     const saved = UniversalHubManager.getProjectIp('10');
     if (saved) ipInput.value = saved;
   }
   updateUI();
+  setInterval(() => {
+    if (currentMode === 'sim' && SmokeSim.smokePpm !== null) {
+      const jitter = Math.round((Math.random() - 0.5) * 4);
+      const v = Math.max(0, SmokeSim.smokePpm + jitter);
+      recordSmokePoint(v);
+    }
+  }, 1500);
 });
+
+function recordSmokePoint(val) {
+  if (val === null || val === undefined || isNaN(val)) return;
+  const nowStr = (typeof Utils !== 'undefined' && Utils.formatTime) ? Utils.formatTime(new Date()) : new Date().toLocaleTimeString();
+  smokeHistory.push({ time: nowStr, ppm: val, flame: SmokeSim.flameDetected });
+  if (smokeHistory.length > 60) smokeHistory.shift();
+  if (smokeChart) smokeChart.addDataPoint(val, nowStr);
+}
+
+function exportSmokeCsv() {
+  if (!smokeHistory.length) return;
+  const rows = [['Time', 'Smoke_PPM', 'Flame_Detected']].concat(smokeHistory.map(r => [r.time, r.ppm, r.flame]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'fire_smoke_telemetry.csv';
+  a.click();
+}
 
 function setMode(mode) {
   currentMode = mode;
@@ -85,24 +134,26 @@ function updateUI(opts = {}) {
   const bSub = document.getElementById('banner-sub');
 
   if (banner) {
-    banner.className = 'card emergency-banner';
+    banner.className = 'stage-alert-banner';
     if (isFault) {
-      banner.classList.add('warning');
+      banner.classList.add('warn');
       bTitle.textContent = 'HARDWARE STANDBY / SENSOR CHECK';
       bSub.textContent = opts.faultMsg || 'No live MQ-2 / Flame reading yet.';
     } else if (isAlarm) {
-      banner.classList.add('alarm');
+      banner.classList.add('danger');
       bTitle.textContent = flame ? 'EMERGENCY: OPEN FLAME DETECTED!' : 'EMERGENCY: SMOKE THRESHOLD EXCEEDED!';
-      bSub.textContent = flame ? 'IR Flame transducer triggered! Evacuation buzzer armed.' : 'Smoke concentration exceeded alarm limit.';
+      bSub.textContent = flame ? 'IR Flame transducer triggered! Active-project buzzer armed.' : 'Smoke concentration exceeded alarm limit.';
     } else if (isWarning) {
-      banner.classList.add('warning');
+      banner.classList.add('warn');
       bTitle.textContent = 'CAUTION: ELEVATED SMOKE READINGS';
       bSub.textContent = 'Combustion aerosols approaching threshold limits.';
     } else {
+      banner.classList.add('ok');
       bTitle.textContent = 'STATUS: NORMAL CONDITIONS';
       bSub.textContent = 'Smoke concentration below safety threshold. IR flame sensor clear.';
     }
   }
+  if (!isFault) recordSmokePoint(ppm);
 
   const flameInd = document.getElementById('flame-indicator');
   if (flameInd) {

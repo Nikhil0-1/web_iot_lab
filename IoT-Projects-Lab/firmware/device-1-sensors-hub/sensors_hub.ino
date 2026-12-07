@@ -11,7 +11,11 @@
  */
 
 #include <Arduino.h>
-#include <ESP8266WiFi.h>
+#if defined(ESP8266)
+  #include <ESP8266WiFi.h>
+#elif defined(ESP32)
+  #include <WiFi.h>
+#endif
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
@@ -47,6 +51,116 @@ int g_dev1NoticeFont = 2;
 String g_dev1NoticeAlign = "center";
 bool g_dev1NoticeDirty = true;
 int g_dev1SmokeThreshold = 300;
+bool g_dev1BuzzerActive = false;
+bool g_dev1BuzzerMuted = false;
+static unsigned long g_buzzerChirpUntilMs = 0;
+
+void triggerDev1BuzzerChirp(uint16_t durationMs) {
+  if (!g_dev1BuzzerMuted) {
+    g_buzzerChirpUntilMs = millis() + durationMs;
+  }
+}
+
+static void updateActiveProjectBuzzer() {
+  unsigned long now = millis();
+  if (g_dev1BuzzerMuted) {
+    digitalWrite(PIN_BUZZER, LOW);
+    g_dev1BuzzerActive = false;
+    return;
+  }
+
+  // Short confirmation chirp on connect/project-switch or notice update
+  if (now < g_buzzerChirpUntilMs) {
+    digitalWrite(PIN_BUZZER, HIGH);
+    g_dev1BuzzerActive = true;
+    return;
+  }
+
+  // When NO project is connected (Idle / Waiting for Dashboard), buzzer MUST stay OFF
+  if (g_dev1ActiveProject == 0) {
+    digitalWrite(PIN_BUZZER, LOW);
+    g_dev1BuzzerActive = false;
+    return;
+  }
+
+  // Active-Project Exclusive Buzzer Logic (only active project triggers buzzer; others rest)
+  const Device1Telemetry& d = telemetryManager.data;
+  bool shouldBuzz = false;
+  uint16_t onMs = 150;
+  uint16_t periodMs = 1000;
+
+  switch (g_dev1ActiveProject) {
+    case 1: // Radar proximity <= 30cm
+      if (d.healthP01 == HEALTH_OK && d.radarDistanceCm > 0 && d.radarDistanceCm <= 30.0f) {
+        shouldBuzz = true;
+        onMs = 70;
+        periodMs = (d.radarDistanceCm <= 12.0f) ? 200 : 500;
+      }
+      break;
+    case 2: // RainWatch
+      if (d.rainDetected || d.rainIntensityPct >= 25.0f) {
+        shouldBuzz = true; onMs = 120; periodMs = 1400;
+      }
+      break;
+    case 3: // TerraIQ Soil critical dry
+      if (d.healthP03 == HEALTH_OK && d.soilMoisturePct < 20.0f) {
+        shouldBuzz = true; onMs = 120; periodMs = 1800;
+      }
+      break;
+    case 4: // ATMOS AI extreme heat
+      if (d.healthP04 == HEALTH_OK && (d.dhtTempC >= 38.0f || d.dhtHeatIndexC >= 40.0f)) {
+        shouldBuzz = true; onMs = 150; periodMs = 1200;
+      }
+      break;
+    case 5: // Smart Air Quality hazardous AQI
+      if (d.healthP05 == HEALTH_OK && d.mq135Aqi >= 150) {
+        shouldBuzz = true; onMs = 220; periodMs = (d.mq135Aqi >= 250) ? 450 : 900;
+      }
+      break;
+    case 6: // Gas Leakage
+      if (d.healthP06 == HEALTH_OK && d.mq2AlarmActive) {
+        shouldBuzz = true; onMs = 180; periodMs = 360;
+      }
+      break;
+    case 7: // LDR extreme darkness
+      if (d.ldrPercent < 10.0f) {
+        shouldBuzz = true; onMs = 70; periodMs = 2500;
+      }
+      break;
+    case 8: // DS18B20 Thermometer high thermal alert
+      if (d.healthP08 == HEALTH_OK && (d.oneWireTempC >= 45.0f || d.oneWireTempC <= 2.0f)) {
+        shouldBuzz = true; onMs = 180; periodMs = 800;
+      }
+      break;
+    case 9: // Water Level overflow or critical empty
+      if (d.healthP09 == HEALTH_OK && (d.waterLevelPct >= 92.0f || d.waterLevelPct <= 10.0f)) {
+        shouldBuzz = true; onMs = 200; periodMs = 600;
+      }
+      break;
+    case 10: // Fire & Smoke rapid siren
+      if (d.flameDetected || d.smokeAlarmActive) {
+        shouldBuzz = true; onMs = 120; periodMs = 240;
+      }
+      break;
+    case 11: // TDS unsafe drinking water
+      if (d.healthP11 == HEALTH_OK && d.tdsPpm >= 500.0f) {
+        shouldBuzz = true; onMs = 180; periodMs = 1000;
+      }
+      break;
+    case 12: // Digital Notice Board: chirp only on connect or new notice
+    default:
+      shouldBuzz = false;
+      break;
+  }
+
+  if (shouldBuzz && (now % periodMs) < onMs) {
+    digitalWrite(PIN_BUZZER, HIGH);
+    g_dev1BuzzerActive = true;
+  } else {
+    digitalWrite(PIN_BUZZER, LOW);
+    g_dev1BuzzerActive = false;
+  }
+}
 
 static int dev1NoticeX = 12;
 static int dev1NoticeW = 0;
@@ -305,6 +419,8 @@ void updateOledTelemetry() {
 
 void setup() {
   Serial.begin(SERIAL_BAUD_RATE);
+  pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
   delay(150);
   initOledDisplay();
   calibrationManager.begin();
@@ -320,5 +436,6 @@ void loop() {
   wifiManager.update();
   sensorManager.update();
   webApiServer.update();
+  updateActiveProjectBuzzer();
   updateOledTelemetry();
 }

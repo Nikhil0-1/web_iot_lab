@@ -61,6 +61,24 @@ static void halPwmWritePct(uint8_t pin, int pct) {
 #endif
 }
 
+static int readUnifiedAdcScaled10(uint8_t pin, int& rawOut) {
+  int mn = 32767, mx = -1;
+  long sum = 0;
+  for (int i = 0; i < 8; i++) {
+    int v = analogRead(pin);
+    sum += v;
+    if (v < mn) mn = v;
+    if (v > mx) mx = v;
+    delayMicroseconds(150);
+  }
+  rawOut = (int)((sum - mn - mx) / 6L);
+#if defined(ESP32)
+  return map(constrain(rawOut, 0, 4095), 0, 4095, 0, 1023);
+#else
+  return constrain(rawOut, 0, 1023);
+#endif
+}
+
 ProjectDataHandler::ProjectDataHandler()
   : currentProject(0),
     ads1115Found(false),
@@ -433,7 +451,9 @@ void ProjectDataHandler::update(uint8_t activeProject) {
       }
       if (currentProject == 24) {
         data.reservoirEmpty = (digitalRead(PIN_AUX_DIGITAL) == LOW);
-        data.ldrPercent = constrain(((float)analogRead(PIN_ADC_INPUT) / 1023.0f) * 100.0f, 0.0f, 100.0f);
+        int ldrRaw = 0;
+        int scaled10 = readUnifiedAdcScaled10(PIN_ADC_INPUT, ldrRaw);
+        data.ldrPercent = constrain(((float)scaled10 / 1023.0f) * 100.0f, 0.0f, 100.0f);
         data.ldrLux = data.ldrPercent * 10.0f;
       }
       break;
@@ -445,7 +465,11 @@ void ProjectDataHandler::update(uint8_t activeProject) {
       bool usedAds = false;
       int raw = readAnalogMvOrRaw(0, usedAds);
       data.rawAdc = raw;
+#if defined(ESP32)
+      int scaled10 = usedAds ? map(constrain(raw, 0, 26000), 0, 26000, 0, 1023) : map(constrain(raw, 0, 4095), 0, 4095, 0, 1023);
+#else
       int scaled10 = usedAds ? map(constrain(raw, 0, 26000), 0, 26000, 0, 1023) : raw;
+#endif
       data.aqi = constrain(map(scaled10, 80, 950, 25, 450), 10, 500);
       data.co2Ppm = 380.0f + data.aqi * 2.5f;
       data.sensorHealthy = (raw > 2);
@@ -459,7 +483,11 @@ void ProjectDataHandler::update(uint8_t activeProject) {
       bool usedAds = false;
       int raw = readAnalogMvOrRaw(1, usedAds);
       data.rawAdc = raw;
+#if defined(ESP32)
+      int scaled10 = usedAds ? map(constrain(raw, 0, 26000), 0, 26000, 0, 1023) : map(constrain(raw, 0, 4095), 0, 4095, 0, 1023);
+#else
       int scaled10 = usedAds ? map(constrain(raw, 0, 26000), 0, 26000, 0, 1023) : raw;
+#endif
       data.gasPpm = constrain(map(scaled10, 60, 950, 30, 2500), 10, 5000);
       data.gasAlarm = (data.gasPpm >= 450.0f);
       data.sensorHealthy = (raw > 2);
@@ -468,9 +496,10 @@ void ProjectDataHandler::update(uint8_t activeProject) {
     }
 
     case 7: case 15: { // LDR Light Intensity / Street Light
-      int raw = analogRead(PIN_ADC_INPUT);
+      int raw = 0;
+      int scaled10 = readUnifiedAdcScaled10(PIN_ADC_INPUT, raw);
       data.rawAdc = raw;
-      data.ldrPercent = constrain(((float)raw / 1023.0f) * 100.0f, 0.0f, 100.0f);
+      data.ldrPercent = constrain(((float)scaled10 / 1023.0f) * 100.0f, 0.0f, 100.0f);
       data.ldrLux = (data.ldrPercent > 1.0f) ? pow(data.ldrPercent / 10.0f, 2.5f) * 12.0f : 0.0f;
       if (currentProject == 15) data.pirMotion = (digitalRead(PIN_AUX_DIGITAL) == HIGH);
       data.sensorHealthy = true;

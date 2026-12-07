@@ -1,9 +1,49 @@
 #include "sensor_manager.h"
-#include <ESP8266WiFi.h>
+#if defined(ESP8266)
+  #include <ESP8266WiFi.h>
+  #include <Servo.h>
+  static Servo g_radarServo;
+#elif defined(ESP32)
+  #include <WiFi.h>
+#endif
 #include <Wire.h>
-#include <Servo.h>
 
 extern int g_dev1SmokeThreshold;
+extern uint8_t g_dev1ActiveProject;
+
+static void halHubServoAttach(uint8_t pin) {
+#if defined(ESP8266)
+  g_radarServo.attach(pin, 544, 2400);
+#elif defined(ESP32)
+  ledcAttach(pin, 50, 14);
+#endif
+}
+
+static void halHubServoWrite(uint8_t pin, int angleDeg) {
+  int ang = constrain(angleDeg, 0, 180);
+#if defined(ESP8266)
+  (void)pin;
+  g_radarServo.write(ang);
+#elif defined(ESP32)
+  uint32_t us = map(ang, 0, 180, 544, 2400);
+  uint32_t duty = (us * 16383UL) / 20000UL;
+  ledcWrite(pin, duty);
+#endif
+}
+
+static float readAdcNormalized(uint8_t pin, int& outRawAvg) {
+  int mn = 32767, mx = -1;
+  long sum = 0;
+  for (int i = 0; i < 8; i++) {
+    int v = analogRead(pin);
+    sum += v;
+    if (v < mn) mn = v;
+    if (v > mx) mx = v;
+    delayMicroseconds(150);
+  }
+  outRawAvg = (int)((sum - mn - mx) / 6L);
+  return constrain(((float)outRawAvg / ADC_MAX_COUNTS) * 100.0f, 0.0f, 100.0f);
+}
 
 // Global pulse counter (legacy)
 static volatile unsigned long g_flowPulses = 0;
@@ -13,7 +53,6 @@ void IRAM_ATTR onFlowPulseInterrupt() {
 }
 
 SensorManager sensorManager;
-static Servo g_radarServo;
 
 static bool readDHT22Raw(uint8_t pin, float& outTempC, float& outHumPct) {
   uint8_t bits[5] = {0, 0, 0, 0, 0};
@@ -141,21 +180,23 @@ void SensorManager::begin() {
   initI2C();
   initMPU6050();
 
-  // Attach Radar Servo
-  g_radarServo.attach(PIN_RADAR_SERVO);
-  g_radarServo.write(_radarAngle);
+  // Attach Shared Radar Servo cleanly (ESP8266 Servo / ESP32 LEDC)
+  halHubServoAttach(PIN_RADAR_SERVO);
+  halHubServoWrite(PIN_RADAR_SERVO, _radarAngle);
 
   Serial.println(F("[SENSORS] Sensor Manager initialized across all 12 projects."));
 }
 
 void SensorManager::initPins() {
-  pinMode(PIN_RADAR_TRIG, OUTPUT);
-  digitalWrite(PIN_RADAR_TRIG, LOW);
-  pinMode(PIN_RADAR_ECHO, INPUT);
+  pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
+
+  pinMode(PIN_US_TRIG, OUTPUT);
+  digitalWrite(PIN_US_TRIG, LOW);
+  pinMode(PIN_US_ECHO, INPUT);
 
   pinMode(PIN_RAIN_DIGITAL, INPUT_PULLUP);
   pinMode(PIN_FLAME_DO, INPUT_PULLUP);
-  pinMode(PIN_VIB_SW420, INPUT);
 
   pinMode(PIN_ONEWIRE_BUS, INPUT_PULLUP);
   pinMode(PIN_DHT_DATA, INPUT_PULLUP);
@@ -206,10 +247,19 @@ void SensorManager::update() {
   telemetryManager.data.freeHeapBytes = ESP.getFreeHeap();
   telemetryManager.data.wifiRssi = WiFi.RSSI();
 
-  // 1. Radar Sweep & Ping (P01)
-  if (now - _lastRadarMs >= INTERVAL_RADAR_SWEEP_MS) {
-    _lastRadarMs = now;
-    updateRadar();
+  // 1. Shared Ultrasonic Exclusivity:
+  //    Project 01 (Radar) & Project 09 (Water Level) share PIN_US_TRIG / PIN_US_ECHO.
+  //    Only the currently active connected project polls the ultrasonic sensor.
+  if (g_dev1ActiveProject == 1) {
+    if (now - _lastRadarMs >= INTERVAL_RADAR_SWEEP_MS) {
+      _lastRadarMs = now;
+      updateRadar();
+    }
+  } else if (g_dev1ActiveProject == 9) {
+    if (now - _lastLevelMs >= 500) {
+      _lastLevelMs = now;
+      updateWaterLevel();
+    }
   }
 
   // 2. Analog Sensors (P02, P03, P05, P06, P07, P11)
@@ -236,16 +286,10 @@ void SensorManager::update() {
     updateDHT();
   }
 
-  // 6. MPU-6050 & Vibration (P12)
-  if (now - _lastMpuMs >= 100) {
+  // 6. Legacy IMU (optional)
+  if (now - _lastMpuMs >= 200) {
     _lastMpuMs = now;
     updateMPU6050();
-  }
-
-  // 7. Water Level (P09)
-  if (now - _lastLevelMs >= 500) {
-    _lastLevelMs = now;
-    updateWaterLevel();
   }
 }
 
@@ -262,11 +306,11 @@ void SensorManager::updateRadar() {
       _radarAngle = 0;
       _radarDirection = 2;
     }
-    g_radarServo.write(_radarAngle);
+    halHubServoWrite(PIN_RADAR_SERVO, _radarAngle);
   }
 
   unsigned long echoUs = 0;
-  float distCm = readUltrasonicCm(PIN_RADAR_TRIG, PIN_RADAR_ECHO, echoUs);
+  float distCm = readUltrasonicCm(PIN_US_TRIG, PIN_US_ECHO, echoUs);
 
   telemetryManager.data.radarAngleDeg = (float)_radarAngle;
   telemetryManager.data.radarDistanceCm = distCm;
@@ -282,12 +326,12 @@ void SensorManager::updateAnalogSensors() {
   unsigned long uptime = millis() / 1000;
   int warmupLeft = (uptime < MQ_WARMUP_SECONDS) ? (MQ_WARMUP_SECONDS - uptime) : 0;
 
-  // --- P07: LDR Photoresistor (Internal ADC A0) ---
-  int ldrRaw = analogRead(PIN_LDR_ANALOG);
+  // --- P07: LDR Photoresistor (8-Sample Trimmed Mean on ESP8266 A0 / ESP32 GPIO34) ---
+  int ldrRaw = 0;
+  float ldrPct = readAdcNormalized(PIN_LDR_ANALOG, ldrRaw);
   telemetryManager.data.ldrRawAdc = ldrRaw;
-  float ldrPct = ((float)ldrRaw / 1024.0f) * 100.0f;
-  telemetryManager.data.ldrPercent = constrain(ldrPct, 0.0f, 100.0f);
-  // Lux approximation: exponential curve
+  telemetryManager.data.ldrPercent = ldrPct;
+  // Lux approximation: calibrated power curve
   telemetryManager.data.ldrLuxEstimate = (ldrPct > 1.0f) ? (float)(pow(ldrPct / 10.0f, 2.5f) * 12.0f) : 0.0f;
   telemetryManager.data.healthP07 = HEALTH_OK;
 
@@ -438,8 +482,14 @@ void SensorManager::updateOneWire() {
       uint8_t sp[9];
       for (int i = 0; i < 9; i++) sp[i] = owHubReadByte(PIN_ONEWIRE_BUS);
       int16_t raw = (int16_t)((sp[1] << 8) | sp[0]);
+      static bool seenFirstValidDs = false;
       float tempC = (float)raw / 16.0f;
       if (owHubCrc8(sp, 8) == sp[8] && tempC > -55.0f && tempC < 125.0f) {
+        if (raw == 0x0550 && !seenFirstValidDs) {
+          seenFirstValidDs = true; // Discard DS18B20 power-on reset 85.0C phantom reading
+          return;
+        }
+        seenFirstValidDs = true;
         telemetryManager.data.oneWireTempC = tempC + calibrationManager.cal.oneWireTempOffset;
         telemetryManager.data.oneWireTempF = (telemetryManager.data.oneWireTempC * 1.8f) + 32.0f;
         telemetryManager.data.healthP08 = HEALTH_OK;
@@ -514,7 +564,7 @@ void SensorManager::updateMPU6050() {
 // -----------------------------------------------------------------------------
 void SensorManager::updateWaterLevel() {
   unsigned long echoUs = 0;
-  float emptyDistanceCm = readUltrasonicCm(PIN_LEVEL_TRIG, PIN_LEVEL_ECHO, echoUs);
+  float emptyDistanceCm = readUltrasonicCm(PIN_US_TRIG, PIN_US_ECHO, echoUs);
 
   if (emptyDistanceCm > 0) {
     float tankHeight = calibrationManager.cal.tankTotalHeightCm;
@@ -535,41 +585,70 @@ void SensorManager::updateWaterLevel() {
 // Low-Level Drivers & Math Helpers
 // -----------------------------------------------------------------------------
 float SensorManager::readUltrasonicCm(uint8_t trigPin, uint8_t echoPin, unsigned long& echoUs) {
-  digitalWrite(trigPin, LOW);
-  delayMicroseconds(2);
-  digitalWrite(trigPin, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(trigPin, LOW);
+  // 3-ping median filter for noisy ultrasonic reflections
+  unsigned long samples[3] = {0, 0, 0};
+  int validCount = 0;
+  for (int i = 0; i < 3; i++) {
+    digitalWrite(trigPin, LOW);
+    delayMicroseconds(2);
+    digitalWrite(trigPin, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(trigPin, LOW);
 
-  // Timeout = 25,000 microseconds (corresponds to ~4.3 meters max distance)
-  echoUs = pulseIn(echoPin, HIGH, 25000);
-  if (echoUs == 0) return -1.0f;
+    unsigned long us = pulseIn(echoPin, HIGH, 25000);
+    if (us > 100 && us < 25000) {
+      samples[validCount++] = us;
+    }
+    if (i < 2) delay(10);
+  }
+  if (validCount == 0) {
+    echoUs = 0;
+    return -1.0f;
+  }
+  if (validCount == 3) {
+    if (samples[0] > samples[1]) { unsigned long t = samples[0]; samples[0] = samples[1]; samples[1] = t; }
+    if (samples[1] > samples[2]) { unsigned long t = samples[1]; samples[1] = samples[2]; samples[2] = t; }
+    if (samples[0] > samples[1]) { unsigned long t = samples[0]; samples[0] = samples[1]; samples[1] = t; }
+    echoUs = samples[1];
+  } else {
+    echoUs = samples[0];
+  }
 
-  // Speed of sound: default 0.0343 cm/us
-  float cm = (float)echoUs * (calibrationManager.cal.speedOfSoundMps / 20000.0f);
+  // Temperature-compensated speed of sound when valid ambient temperature is available
+  float sosMps = calibrationManager.cal.speedOfSoundMps;
+  if (telemetryManager.data.healthP04 == HEALTH_OK && telemetryManager.data.dhtTempC > -20.0f) {
+    sosMps = 331.3f + (0.606f * telemetryManager.data.dhtTempC);
+  }
+  float cm = (float)echoUs * (sosMps / 20000.0f);
   return constrain(cm, calibrationManager.cal.radarMinDistCm, calibrationManager.cal.radarMaxDistCm);
 }
 
 int16_t SensorManager::readADS1115(uint8_t channel) {
-  // ADS1115 Config: Single-ended channel, FSR +/-4.096V, Continuous/Single-shot
-  uint16_t muxConfig = 0x4000 | ((channel & 0x03) << 12);
-  uint16_t config = muxConfig | 0x8000 | 0x0200 | 0x0080 | 0x0003;
+  // 3-sample trimmed median on ADS1115 for noise-free 16-bit telemetry
+  int16_t vals[3] = {0, 0, 0};
+  for (int i = 0; i < 3; i++) {
+    uint16_t muxConfig = 0x4000 | ((channel & 0x03) << 12);
+    uint16_t config = muxConfig | 0x8000 | 0x0200 | 0x0080 | 0x0003;
 
-  Wire.beginTransmission(ADS1115_I2C_ADDR);
-  Wire.write(0x01); // Config register
-  Wire.write((uint8_t)(config >> 8));
-  Wire.write((uint8_t)(config & 0xFF));
-  Wire.endTransmission();
+    Wire.beginTransmission(ADS1115_I2C_ADDR);
+    Wire.write(0x01); // Config register
+    Wire.write((uint8_t)(config >> 8));
+    Wire.write((uint8_t)(config & 0xFF));
+    Wire.endTransmission();
 
-  delayMicroseconds(1200); // Wait for conversion (860 SPS max = 1.16ms)
+    delayMicroseconds(1250);
 
-  Wire.beginTransmission(ADS1115_I2C_ADDR);
-  Wire.write(0x00); // Conversion register
-  if (Wire.endTransmission() == 0 && Wire.requestFrom((uint8_t)ADS1115_I2C_ADDR, (size_t)2) == 2) {
-    int16_t result = (Wire.read() << 8) | Wire.read();
-    return max((int16_t)0, result);
+    Wire.beginTransmission(ADS1115_I2C_ADDR);
+    Wire.write(0x00); // Conversion register
+    if (Wire.endTransmission() == 0 && Wire.requestFrom((uint8_t)ADS1115_I2C_ADDR, (size_t)2) == 2) {
+      int16_t result = (Wire.read() << 8) | Wire.read();
+      vals[i] = max((int16_t)0, result);
+    }
   }
-  return 0;
+  if (vals[0] > vals[1]) { int16_t t = vals[0]; vals[0] = vals[1]; vals[1] = t; }
+  if (vals[1] > vals[2]) { int16_t t = vals[1]; vals[1] = vals[2]; vals[2] = t; }
+  if (vals[0] > vals[1]) { int16_t t = vals[0]; vals[0] = vals[1]; vals[1] = t; }
+  return vals[1];
 }
 
 float SensorManager::calculateHeatIndex(float tempC, float humidityPct) {

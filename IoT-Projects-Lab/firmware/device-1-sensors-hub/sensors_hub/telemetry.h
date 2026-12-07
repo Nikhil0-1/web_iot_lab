@@ -99,6 +99,10 @@ struct Device1Telemetry {
   float tiltTotalG;
   bool vibTriggered;
   SensorHealth healthP12;
+
+  // Shared Active-Project Buzzer State
+  bool buzzerActive;
+  bool buzzerMuted;
 };
 
 class TelemetryManager {

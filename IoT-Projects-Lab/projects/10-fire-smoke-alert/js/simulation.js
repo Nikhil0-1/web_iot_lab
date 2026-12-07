@@ -82,19 +82,57 @@ const SmokeSim = {
     const h = this.canvas.height;
     const ppm = (this.smokePpm === null || isNaN(this.smokePpm)) ? 0 : this.smokePpm;
 
-    ctx.fillStyle = '#09090b';
+    const grad = ctx.createRadialGradient(340, 260, 12, 340, 220, 220);
+    grad.addColorStop(0, this.flameDetected ? 'rgba(239,68,68,0.32)' : (ppm > 200 ? 'rgba(245,158,11,0.18)' : 'rgba(56,189,248,0.06)'));
+    grad.addColorStop(1, '#050811');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = '#18181b';
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 40) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
     }
+    for (let y = 0; y < h; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
 
-    ctx.fillStyle = this.flameDetected ? '#ef4444' : (ppm > 200 ? '#f59e0b' : '#3f3f46');
-    ctx.beginPath();
-    ctx.arc(340, 275, this.flameDetected ? 28 : 14, 0, Math.PI * 2);
-    ctx.fill();
+    const tNow = Date.now() * 0.006;
+    if (this.flameDetected || ppm >= this.thresholdPpm) {
+      for (let i = 0; i < 3; i++) {
+        const ringP = ((Date.now() * 0.001 + i * 0.33) % 1);
+        ctx.strokeStyle = `rgba(239, 68, 68, ${(1 - ringP) * 0.55})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(340, 248, 22 + ringP * 110, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    if (this.flameDetected) {
+      // Multi-layered flickering flame cone
+      const sway = Math.sin(tNow * 2.2) * 8;
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
+      ctx.beginPath();
+      ctx.moveTo(312, 268);
+      ctx.quadraticCurveTo(322, 200, 340 + sway, 155 + Math.cos(tNow * 3) * 8);
+      ctx.quadraticCurveTo(358, 200, 368, 268);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
+      ctx.beginPath();
+      ctx.moveTo(324, 268);
+      ctx.quadraticCurveTo(332, 222, 340 - sway * 0.5, 192);
+      ctx.quadraticCurveTo(348, 222, 356, 268);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = ppm > 200 ? '#f59e0b' : '#334155';
+      ctx.beginPath();
+      ctx.arc(340, 262, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     this.particles.forEach(p => {
       ctx.save();

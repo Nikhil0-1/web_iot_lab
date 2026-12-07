@@ -1,0 +1,353 @@
+/* ==========================================================================
+   Tech IoT Warriors — Premium Dark Instrument Command-Center Stage (P05–P11)
+   Matches & elevates Projects 01–04 visual language across all Sensor Labs.
+   ========================================================================== */
+
+:root {
+  --stage-bg: #090d16;
+  --stage-surface: rgba(15, 23, 42, 0.82);
+  --stage-border: rgba(56, 189, 248, 0.25);
+  --stage-accent: #0284c7;
+  --stage-accent-2: #00f59b;
+}
+
+.lab-command-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  align-items: start;
+  margin-top: 24px;
+  margin-bottom: 48px;
+}
+
+@media (max-width: 992px) {
+  .lab-command-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Dark Obsidian Left Instrument Stage Card */
+.stage-dark-card {
+  background: var(--stage-bg);
+  color: #f8fafc;
+  border-radius: var(--radius-lg, 18px);
+  padding: 24px;
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.38);
+  border: 1px solid var(--stage-border);
+  position: relative;
+  overflow: hidden;
+  --text-main: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-light: rgba(255, 255, 255, 0.08);
+  --bg-card-subtle: rgba(15, 23, 42, 0.72);
+}
+
+.stage-dark-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--stage-accent), var(--stage-accent-2), var(--stage-accent));
+  z-index: 3;
+}
+
+.stage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  position: relative;
+  z-index: 2;
+}
+
+.stage-title {
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stage-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--stage-accent-2);
+  box-shadow: 0 0 10px var(--stage-accent-2);
+  animation: stagePulse 1.6s infinite ease-in-out;
+}
+
+@keyframes stagePulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.22); }
+}
+
+.stage-spec-tag {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+/* Primary Canvas / Instrument Visual Viewport */
+.stage-viewport {
+  position: relative;
+  border-radius: 14px;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.95) 0%, #050811 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 20px;
+  margin-bottom: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-hero-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.stage-big-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.stage-big-val {
+  font-size: 2.9rem;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  color: #ffffff;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stage-big-unit {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--stage-accent-2);
+}
+
+/* Dark Glass HUD Telemetry Strip */
+.hud-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 640px) {
+  .hud-metrics-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.hud-stat-box {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 12px 14px;
+  text-align: center;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.hud-stat-box:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.hud-stat-label {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.hud-stat-val {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: #f8fafc;
+}
+
+/* Dynamic Status / Hazard Banner at bottom of Dark Stage */
+.stage-alert-banner {
+  padding: 12px 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  transition: all 0.28s ease;
+}
+
+.stage-alert-banner.ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.stage-alert-banner.warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}
+
+.stage-alert-banner.danger {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.18);
+}
+
+/* Right Column Command Deck Cards */
+.controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.panel-card {
+  background: var(--bg-card, #ffffff);
+  border-radius: var(--radius-lg, 16px);
+  padding: 18px 20px;
+  border: 1px solid var(--border-card, #e2e8f0);
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.scenario-chip {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-card, #cbd5e1);
+  background: var(--bg-card-subtle, #f8fafc);
+  color: var(--text-secondary, #334155);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.scenario-chip:hover {
+  border-color: var(--stage-accent);
+  color: var(--stage-accent);
+}
+
+.scenario-chip.active {
+  background: var(--stage-accent);
+  color: #ffffff;
+  border-color: var(--stage-accent);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+}
+
+/* Hardware Buzzer Control Strip */
+.buzzer-control-strip {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.buzzer-control-strip .buzzer-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.buzzer-btn-row {
+  display: flex;
+  gap: 6px;
+}
+
+/* Dark Stage Variant Adaptations for Legacy Elements */
+.stage-dark-card .air-chamber-assembly,
+.stage-dark-card .gas-chamber-assembly,
+.stage-dark-card .sun-visualizer-container,
+.stage-dark-card .thermometer-assembly,
+.stage-dark-card .reservoir-assembly,
+.stage-dark-card .tds-visualizer-container {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+}
+
+.stage-dark-card .halo-aqi-number,
+.stage-dark-card .air-large-num,
+.stage-dark-card .gas-large-num,
+.stage-dark-card .ldr-large-num,
+.stage-dark-card .thermo-large-num,
+.stage-dark-card .reservoir-large-num,
+.stage-dark-card .tds-large-num {
+  color: #ffffff !important;
+}
+
+.stage-dark-card .telemetry-val {
+  color: #f8fafc !important;
+}
+
+.stage-dark-card .halo-track {
+  stroke: rgba(255, 255, 255, 0.12) !important;
+}
+
+.stage-dark-card .lux-scale-ruler,
+.stage-dark-card .thermo-scale {
+  color: #cbd5e1 !important;
+}
+
+.stage-dark-card .gas-alarm-overlay {
+  background: rgba(15, 23, 42, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
+}
+
+.stage-dark-card .status-pill {
+  border-color: rgba(255, 255, 255, 0.16);
+}

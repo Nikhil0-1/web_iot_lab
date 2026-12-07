@@ -10,7 +10,15 @@
 
 #define FIRMWARE_NAME       "Tech IoT Warriors Sensors Hub"
 #define FIRMWARE_VERSION    "2.5.0"
-#define DEVICE_ID           "esp8266-sensors-hub-01"
+#if defined(ESP32)
+  #define BOARD_ARCH_NAME   "ESP32"
+  #define DEVICE_ID         "esp32-sensors-hub-01"
+  #define ADC_MAX_COUNTS    4095.0f
+#else
+  #define BOARD_ARCH_NAME   "ESP8266"
+  #define DEVICE_ID         "esp8266-sensors-hub-01"
+  #define ADC_MAX_COUNTS    1023.0f
+#endif
 #define DEVICE_TYPE         "sensors-hub"
 #define MDNS_HOSTNAME       "sensors-hub"
 
@@ -18,8 +26,8 @@
 #define SERIAL_BAUD_RATE    115200
 
 // Wi-Fi Station Credentials (Configure for your network)
-#define DEFAULT_WIFI_SSID   "TechIoT_Lab_2G"
-#define DEFAULT_WIFI_PASS   "IoTLab2026Secure"
+#define DEFAULT_WIFI_SSID   "xyz"
+#define DEFAULT_WIFI_PASS   "22Nikhil558800"
 
 // Access Point Fallback (Activated when station connection fails)
 #define AP_SSID             "TechIoTW_SensorsHub"
@@ -40,16 +48,6 @@
 // I2C Bus Addresses
 #define ADS1115_I2C_ADDR    0x48
 #define MPU6050_I2C_ADDR    0x68
-#define SELECTOR_PCF8574_I2C_ADDR 0x20
-
-// Board-level conflict selectors.  The PCF8574 drives the two 74HC4051
-// selector banks so D8 and ADS1115 AIN1 can be time-multiplexed safely.
-#define D8_SELECTOR_LEVEL_CH      0
-#define D8_SELECTOR_RAIN_CH       1
-#define D8_SELECTOR_VIBRATION_CH  2
-#define AIN1_SELECTOR_MQ2_CH      0
-#define AIN1_SELECTOR_RAIN_CH     1
-#define SELECTOR_SETTLE_US        100
 
 // Sampling Intervals (Milliseconds, Non-Blocking)
 #define INTERVAL_RADAR_SWEEP_MS   30    // Servo step & echo timing

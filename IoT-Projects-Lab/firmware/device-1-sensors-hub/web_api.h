@@ -2,7 +2,13 @@
 #define WEB_API_H
 
 #include <Arduino.h>
-#include <ESP8266WebServer.h>
+#if defined(ESP8266)
+  #include <ESP8266WebServer.h>
+  using HubWebServer = ESP8266WebServer;
+#elif defined(ESP32)
+  #include <WebServer.h>
+  using HubWebServer = WebServer;
+#endif
 #include "config.h"
 #include "telemetry.h"
 #include "sensor_manager.h"
@@ -34,7 +40,7 @@ private:
   void handleNotFound();
   void handleOptions();
 
-  ESP8266WebServer _server;
+  HubWebServer _server;
 };
 
 extern WebApiServer webApiServer;

@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fire & Smoke Alert — Tech IoT Warriors</title>
+  <title>Project 10 · Fire &amp; Smoke Alert — Tech IoT Warriors</title>
   <meta name="description" content="Real-time fire flame detection, MQ-2 smoke density telemetry, and Smart OLED emergency warning system.">
   <link rel="stylesheet" href="../../shared/css/design-system.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="../../shared/css/premium-stage.css">
 </head>
-<body class="theme-fire-smoke">
+<body class="theme-fire-smoke" style="--stage-accent:#ef4444; --stage-accent-2:#f59e0b; --stage-border:rgba(239,68,68,0.34);">
 
   <!-- Top Navigation -->
   <header class="top-nav">
@@ -25,10 +26,8 @@
       <div class="nav-actions">
         <button class="btn btn-sm btn-subtle" data-open-switcher title="Switch Project (Alt+P)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="7"></rect>
-            <rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect>
+            <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>
           </svg>
           Switch Project
         </button>
@@ -39,138 +38,138 @@
         <div id="status-pill" class="status-pill status-ok">
           <span class="pulse-dot"></span><span id="status-text">Simulating</span>
         </div>
-        <button class="btn btn-sm btn-subtle" data-modal-open="hw-modal" title="Wiring &amp; Firmware Guide">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-          Setup
-        </button>
+        <button class="btn btn-sm btn-subtle" data-modal-open="hw-modal" title="Wiring &amp; Firmware Guide">Setup</button>
       </div>
     </div>
   </header>
 
-  <main class="container main-layout">
-    <!-- LEFT PANEL: Smoke Canvas & Hazard Alert Banner -->
-    <div class="left-panel">
-      <div class="card emergency-banner" id="emergency-banner">
-        <div class="banner-icon-wrap" id="banner-icon">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-          </svg>
+  <main class="container lab-command-layout">
+
+    <!-- LEFT COLUMN: Dark Thermal Plume & Optical Flame Stage -->
+    <section class="stage-dark-card">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="stage-live-dot"></span>
+          Thermal Convection &amp; IR Flame Chamber
         </div>
-        <div class="banner-info">
-          <div class="banner-title" id="banner-title">STATUS: NORMAL CONDITIONS</div>
-          <div class="banner-sub" id="banner-sub">Smoke concentration well below safety threshold. Optical flame sensor clear.</div>
-        </div>
-        <div class="audio-toggle-wrap">
-          <button class="btn btn-sm btn-subtle" id="audio-toggle-btn" onclick="toggleAudioAlarm()">
-            🔊 Siren Enabled
-          </button>
+        <span class="stage-spec-tag">MQ-2 + IR PHOTOTRANSISTOR</span>
+      </div>
+
+      <!-- Canvas Viewport -->
+      <div class="smoke-canvas-wrap" style="border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,0.1); margin-bottom:18px; position:relative;">
+        <canvas id="smoke-canvas" width="680" height="270" style="width:100%; height:auto; display:block;"></canvas>
+        <div class="flame-sensor-indicator" id="flame-indicator" style="background:rgba(15,23,42,0.88); color:#f8fafc; border-color:rgba(255,255,255,0.16);">
+          <div class="flame-dot"></div>
+          <span>Optical Flame: Inactive</span>
         </div>
       </div>
 
-      <!-- Smoke & Flame Particle Canvas -->
-      <div class="card smoke-stage-card">
-        <div class="card-header-row">
-          <span class="card-title">Smoke Concentration &amp; Thermal Flame Plume</span>
-          <span class="badge" id="warmup-badge" style="background:#e0f2fe;color:#0369a1;">Sensor Warmed Up</span>
-        </div>
-
-        <div class="smoke-canvas-wrap">
-          <canvas id="smoke-canvas" width="680" height="280"></canvas>
-          <div class="flame-sensor-indicator" id="flame-indicator">
-            <div class="flame-dot"></div>
-            <span>Optical Flame: Inactive</span>
+      <!-- Big Metric Readout -->
+      <div class="stage-hero-readout">
+        <div>
+          <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8; font-weight:700;">Smoke Particulate Density</div>
+          <div class="stage-big-metric">
+            <span id="val-smoke-ppm" class="stage-big-val">65</span>
+            <span class="stage-big-unit">PPM</span>
           </div>
+          <div id="val-smoke-tier" style="font-size:0.78rem; color:#94a3b8; margin-top:2px;">Clean Atmosphere</div>
         </div>
+        <button class="btn btn-sm btn-subtle" id="audio-toggle-btn" onclick="toggleAudioAlarm()">&#128266; Siren Enabled</button>
+      </div>
 
-        <!-- Scenarios Bar -->
-        <div class="scenario-bar" id="sim-controls">
-          <span class="meta-text" style="font-weight:600;">Test Scenarios:</span>
-          <button class="btn btn-sm btn-subtle" onclick="setScenario('clean')">Clean Ambient (60 PPM)</button>
-          <button class="btn btn-sm btn-subtle" onclick="setScenario('smolder')">Smoldering Smoke (220 PPM)</button>
-          <button class="btn btn-sm btn-subtle" onclick="setScenario('fire')">Critical Flame Alert (550 PPM)</button>
-          <button class="btn btn-sm btn-subtle" onclick="setScenario('warmup')">Simulate Warmup</button>
+      <!-- HUD Matrix -->
+      <div class="hud-metrics-row">
+        <div class="hud-stat-box">
+          <div class="hud-stat-label">Trip Threshold</div>
+          <div class="hud-stat-val"><span id="val-threshold">300</span> PPM</div>
+        </div>
+        <div class="hud-stat-box">
+          <div class="hud-stat-label">Flame Transducer</div>
+          <div id="val-flame-state" class="hud-stat-val" style="color:#6ee7b7;">Clear</div>
+        </div>
+        <div class="hud-stat-box">
+          <div class="hud-stat-label">Sensor Heater</div>
+          <div id="warmup-badge" class="hud-stat-val" style="font-size:0.85rem; color:#7dd3fc;">Warmed Up</div>
         </div>
       </div>
 
-      <!-- Metrics Row -->
-      <div class="metric-row">
-        <div class="metric-box">
-          <span class="metric-label">Smoke Density</span>
-          <div class="metric-value-row">
-            <span class="metric-value" id="val-smoke-ppm">65</span>
-            <span class="metric-unit">PPM</span>
+      <!-- Dynamic Emergency Alert Banner -->
+      <div class="stage-alert-banner ok" id="emergency-banner" style="margin-bottom:0;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="banner-icon-wrap" id="banner-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
           </div>
-          <div class="meta-text" id="val-smoke-tier">Clean Atmosphere</div>
-        </div>
-        <div class="metric-box">
-          <span class="metric-label">Alarm Threshold</span>
-          <div class="metric-value-row">
-            <span class="metric-value" id="val-threshold">300</span>
-            <span class="metric-unit">PPM</span>
+          <div>
+            <div id="banner-title" style="font-weight:800; font-size:0.88rem;">STATUS: NORMAL CONDITIONS</div>
+            <div id="banner-sub" style="font-size:0.75rem; opacity:0.88; font-weight:500;">Smoke well below safety threshold. IR flame clear.</div>
           </div>
-          <div class="meta-text">User Configurable</div>
-        </div>
-        <div class="metric-box">
-          <span class="metric-label">Flame Transducer</span>
-          <div class="metric-value-row">
-            <span class="metric-value" id="val-flame-state" style="font-size:1.15rem;color:#059669;">Clear</span>
-          </div>
-          <div class="meta-text">IR Flame Sensor DO</div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- RIGHT PANEL: Config, Disclaimer, Event Log & Hardware -->
-    <div class="right-panel">
-      <div class="card" style="border-left:4px solid #f59e0b;background:#fffbeb;">
-        <span class="card-title" style="color:#b45309;font-size:0.85rem;">Educational Demonstration Disclaimer</span>
-        <p style="font-size:0.8rem;color:#78350f;margin-top:4px;line-height:1.5;">
-          Educational IoT laboratory module. Consumer MQ-2 and IR flame transducers <strong>MUST NOT</strong> replace certified life-safety fire alarms.
-        </p>
-      </div>
+    <!-- RIGHT COLUMN: Scenarios, Threshold, Live Chart, Smart OLED + Buzzer, Incident Log -->
+    <div class="controls-panel">
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Fire &amp; Smoke Command Deck</span>
+          <span style="font-size:0.74rem; color:var(--text-muted); font-family:var(--font-mono);">Calibration</span>
+        </div>
 
-      <!-- Threshold Slider Card -->
-      <div class="card">
-        <span class="card-title">Smoke Alert Threshold</span>
-        <div style="margin-top:12px;">
+        <div class="scenario-grid" id="sim-controls">
+          <button type="button" class="scenario-chip active" onclick="setScenario('clean')">Clean (60 PPM)</button>
+          <button type="button" class="scenario-chip" onclick="setScenario('smolder')">Smolder (220 PPM)</button>
+          <button type="button" class="scenario-chip" onclick="setScenario('fire')">Critical Flame (550 PPM)</button>
+          <button type="button" class="scenario-chip" onclick="setScenario('warmup')">Simulate Warmup</button>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px; font-size:0.78rem; color:var(--text-secondary);">
+            <span>Smoke Alarm Threshold</span>
+            <strong id="threshold-display" style="font-family:var(--font-mono);">300 PPM</strong>
+          </div>
           <input type="range" id="threshold-slider" min="100" max="800" step="25" value="300" style="width:100%;" oninput="updateThreshold(this.value)">
-          <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.75rem;color:var(--text-secondary);">
-            <span>100 PPM (Sensitive)</span>
-            <strong id="threshold-display">300 PPM</strong>
-            <span>800 PPM (High)</span>
-          </div>
         </div>
-      </div>
 
-      <!-- Hardware Link -->
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="card-title">ESP Smart Lab Connection (Project 10)</span>
-          <span id="hw-state-badge" class="badge" style="background:#f1f5f9;color:#475569;">DISCONNECTED</span>
-        </div>
-        <div class="hw-controls-group" style="margin-top:8px;">
-          <label class="form-label" for="hw-ip-input">ESP8266 / ESP32 IP Address</label>
-          <div class="input-with-action" style="margin-top:4px;">
-            <input type="text" id="hw-ip-input" class="text-input" placeholder="192.168.4.1" value="">
-            <button id="btn-hw-connect" class="btn btn-primary" onclick="hwConnect()">Connect</button>
+        <!-- Hardware Link -->
+        <div id="hw-controls-panel" style="padding-top:12px; border-top:1px solid var(--border-subtle);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-weight:700; font-size:0.82rem;">ESP8266 / ESP32 Smart OLED Link</span>
+            <span id="hw-state-badge" class="badge" style="background:#f1f5f9;color:#475569;">DISCONNECTED</span>
           </div>
-          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <input type="text" id="hw-ip-input" class="input-field" placeholder="192.168.4.1" value="" style="flex:1;">
+            <button id="btn-hw-connect" class="btn btn-sm btn-primary" onclick="hwConnect()">Connect</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button id="btn-hw-test" class="btn btn-sm btn-subtle" onclick="hwTestConnection()">Test Link</button>
             <button id="btn-hw-reconnect" class="btn btn-sm btn-subtle" onclick="hwReconnect()" disabled>Reconnect</button>
             <button id="btn-hw-disconnect" class="btn btn-sm btn-subtle" onclick="hwDisconnect()" disabled>Disconnect</button>
           </div>
+          <div class="error-msg" id="hw-error-msg" style="display:none;margin-top:8px;"></div>
+          <div class="meta-text" id="hw-last-seen" style="margin-top:8px; font-size:0.75rem;">Enter ESP IP to switch OLED &amp; Buzzer exclusively to Project 10.</div>
         </div>
-        <div class="error-msg" id="hw-error-msg" style="display:none;margin-top:10px;"></div>
-        <div class="meta-text" id="hw-last-seen" style="margin-top:10px;">Enter device IP to switch OLED to Project 10 Fire &amp; Smoke.</div>
+      </div>
+
+      <!-- Real-Time Smoke Trajectory Chart -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Smoke Density Trajectory (PPM)</span>
+          <button id="btn-export-csv-10" class="btn btn-sm btn-subtle" onclick="exportSmokeCsv()">Export CSV</button>
+        </div>
+        <div class="chart-container" style="height:175px;">
+          <canvas id="smoke-chart"></canvas>
+        </div>
       </div>
 
       <!-- Incident Log -->
-      <div class="card">
-        <div class="card-header-row">
-          <span class="card-title">Incident Log</span>
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Incident Audit Log</span>
           <button class="btn btn-sm btn-subtle" onclick="clearEventLog()">Clear</button>
         </div>
-        <div id="event-list" class="event-list" style="max-height:190px;overflow-y:auto;margin-top:10px;">
+        <div id="event-list" class="event-list" style="max-height:130px; overflow-y:auto;">
           <div class="event-empty">No hazardous events recorded.</div>
         </div>
       </div>
@@ -181,26 +180,26 @@
   <div class="modal-overlay" id="hw-modal">
     <div class="modal-container">
       <div class="modal-header">
-        <h3 class="card-title">Hardware Setup — Project 10: Fire &amp; Smoke Alert</h3>
+        <h3 class="card-title">Project 10: Fire &amp; Smoke Setup (ESP8266 &amp; ESP32)</h3>
         <button class="btn btn-sm btn-subtle" data-modal-close>&times;</button>
       </div>
       <div style="font-size:0.9rem;color:var(--text-secondary);line-height:1.7;">
-        <p><strong>Components:</strong> ESP8266 NodeMCU (or ESP32 DevKit), MQ-2 Smoke Sensor, IR Flame Sensor, Active Buzzer, 0.96" SSD1306 I&sup2;C OLED.</p>
         <ul style="margin-left:18px;margin-bottom:10px;">
-          <li>MQ-2 AO &rarr; NodeMCU <strong>A0</strong> (or ADS1115 CH1) / ESP32 <strong>GPIO34</strong></li>
-          <li>IR Flame DO &rarr; NodeMCU <strong>D8 (GPIO15)</strong> / ESP32 <strong>GPIO32</strong> (Active LOW when fire detected)</li>
-          <li>Buzzer (+) &rarr; NodeMCU <strong>D5 (GPIO14)</strong> / ESP32 <strong>GPIO15</strong></li>
-          <li>SSD1306 OLED (0x3C): SCL &rarr; <strong>D1 (GPIO5)</strong> / GPIO22, SDA &rarr; <strong>D2 (GPIO4)</strong> / GPIO21</li>
+          <li><strong>MQ-2 AO:</strong> NodeMCU A0 (or ADS1115 AIN1) / ESP32 GPIO34</li>
+          <li><strong>IR Flame DO:</strong> NodeMCU D6 (GPIO12) or Device A D5 (GPIO14) / ESP32 GPIO27 (Active LOW, INPUT_PULLUP)</li>
+          <li><strong>Active Buzzer:</strong> NodeMCU D8 (GPIO15) on Device A / GPIO15 on ESP32</li>
+          <li><strong>SSD1306 OLED:</strong> SCL &rarr; D1 (GPIO5) / GPIO22, SDA &rarr; D2 (GPIO4) / GPIO21</li>
         </ul>
-        <p><strong>Firmware:</strong> Flash <code>firmware/techiot_unified_lab/techiot_unified_lab.ino</code> (or standalone <code>firmware/fire_smoke_alert/fire_smoke_alert.ino</code>).</p>
       </div>
     </div>
   </div>
 
   <script src="../../shared/js/utilities.js"></script>
+  <script src="../../shared/js/chart-utils.js"></script>
   <script src="../../shared/js/common-ui.js"></script>
   <script src="../../shared/js/hardware-config.js"></script>
   <script src="../../shared/js/networking.js"></script>
+  <script src="../../shared/js/buzzer-ui.js"></script>
   <script src="config/config.js"></script>
   <script src="js/simulation.js"></script>
   <script src="js/hardware.js"></script>

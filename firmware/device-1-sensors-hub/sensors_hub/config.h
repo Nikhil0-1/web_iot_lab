@@ -9,8 +9,16 @@
 // =============================================================================
 
 #define FIRMWARE_NAME       "Tech IoT Warriors Sensors Hub"
-#define FIRMWARE_VERSION    "2.4.0"
-#define DEVICE_ID           "esp8266-sensors-hub-01"
+#define FIRMWARE_VERSION    "2.5.0"
+#if defined(ESP32)
+  #define BOARD_ARCH_NAME   "ESP32"
+  #define DEVICE_ID         "esp32-sensors-hub-01"
+  #define ADC_MAX_COUNTS    4095.0f
+#else
+  #define BOARD_ARCH_NAME   "ESP8266"
+  #define DEVICE_ID         "esp8266-sensors-hub-01"
+  #define ADC_MAX_COUNTS    1023.0f
+#endif
 #define DEVICE_TYPE         "sensors-hub"
 #define MDNS_HOSTNAME       "sensors-hub"
 

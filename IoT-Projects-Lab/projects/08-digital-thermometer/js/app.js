@@ -364,5 +364,41 @@ class ThermometerApp {
 document.addEventListener('DOMContentLoaded', () => {
   const app = new ThermometerApp();
   app.init();
+  if (window.HardwareBuzzerUI) HardwareBuzzerUI.attach({ getHardwareFn: () => app.hardware, projectNumber: 8 });
+  document.querySelectorAll('.scenario-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.scenario-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
+  // Animated Thermal Convection Wave Canvas behind Thermometer
+  const waveCanvas = document.getElementById('thermo-wave-canvas');
+  if (waveCanvas) {
+    const ctx = waveCanvas.getContext('2d');
+    let phase = 0;
+    const renderWave = () => {
+      const w = waveCanvas.width = waveCanvas.parentElement ? waveCanvas.parentElement.clientWidth : 460;
+      const h = waveCanvas.height = waveCanvas.parentElement ? waveCanvas.parentElement.clientHeight : 255;
+      ctx.clearRect(0, 0, w, h);
+      const tVal = parseFloat(document.getElementById('primary-temp-value')?.textContent);
+      const isHot = !isNaN(tVal) && tVal > 35;
+      const isCold = !isNaN(tVal) && tVal < 12;
+      const stroke = isHot ? 'rgba(239,68,68,0.28)' : (isCold ? 'rgba(56,189,248,0.28)' : 'rgba(249,115,22,0.24)');
+      phase += isHot ? 0.06 : 0.03;
+      for (let line = 0; line < 3; line++) {
+        ctx.beginPath();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.6;
+        for (let x = 0; x <= w; x += 12) {
+          const y = h * (0.3 + line * 0.22) + Math.sin(x * 0.02 + phase + line * 1.3) * 10;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      requestAnimationFrame(renderWave);
+    };
+    requestAnimationFrame(renderWave);
+  }
   window.thermometerApp = app;
 });

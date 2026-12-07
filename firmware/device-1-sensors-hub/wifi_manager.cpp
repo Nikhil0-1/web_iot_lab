@@ -18,7 +18,11 @@ void WiFiManager::begin() {
 void WiFiManager::startStation() {
   _isApMode = false;
   WiFi.mode(WIFI_STA);
+#if defined(ESP8266)
   WiFi.hostname(MDNS_HOSTNAME);
+#elif defined(ESP32)
+  WiFi.setHostname(MDNS_HOSTNAME);
+#endif
   WiFi.begin(DEFAULT_WIFI_SSID, DEFAULT_WIFI_PASS);
 
   _connectStartMs = millis();
@@ -66,15 +70,29 @@ void WiFiManager::update() {
           Serial.println(F("[WIFI] Reconnected successfully to station."));
           _reconnectAttempts = 0;
         }
+        static bool mdnsStaStarted = false;
+        if (!mdnsStaStarted && MDNS.begin(MDNS_HOSTNAME)) {
+          MDNS.addService("http", "tcp", WEB_SERVER_PORT);
+          mdnsStaStarted = true;
+        }
+#if defined(ESP8266)
         MDNS.update();
+#endif
       } else {
         _reconnectAttempts++;
         Serial.print(F("[WIFI] Connection lost. Attempting reconnect #"));
         Serial.println(_reconnectAttempts);
+#if defined(ESP8266)
         WiFi.reconnect();
+#else
+        WiFi.disconnect(false);
+        WiFi.begin(DEFAULT_WIFI_SSID, DEFAULT_WIFI_PASS);
+#endif
       }
     } else {
+#if defined(ESP8266)
       MDNS.update();
+#endif
     }
   }
 }

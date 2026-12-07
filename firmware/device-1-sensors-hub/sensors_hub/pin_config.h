@@ -4,78 +4,71 @@
 #include <Arduino.h>
 
 // =============================================================================
-// DEVICE 1: SENSORS & MONITORING HUB — PIN MAPPING & ELECTRICAL SPECIFICATION
-// Board: ESP8266 NodeMCU v2 / v3 (ESP-12E / ESP-12F Module)
-// =============================================================================
-//
-// ESP8266 NODEMCU PIN TRANSLATION TABLE:
-// D0  = GPIO16  (High at boot, no interrupt, wake-up from deep sleep)
-// D1  = GPIO5   (Safe I/O, I2C SCL)
-// D2  = GPIO4   (Safe I/O, I2C SDA)
-// D3  = GPIO0   (FLASH BUTTON: Boot-strap MUST be HIGH at power-up. Output/Input ok post-boot)
-// D4  = GPIO2   (ONBOARD BLUE LED: Boot-strap MUST be HIGH at power-up. Output ok)
-// D5  = GPIO14  (Safe I/O, SPI SCK, Interrupt capable)
-// D6  = GPIO12  (Safe I/O, SPI MISO)
-// D7  = GPIO13  (Safe I/O, SPI MOSI)
-// D8  = GPIO15  (Boot-strap MUST be LOW at power-up. 10k pulldown onboard. Never pull HIGH at boot)
-// A0  = ADC0    (Analog input, 0 to 1.0V chip / 0 to 3.3V on NodeMCU board with 220k/100k divider)
+// DEVICE 1: SENSORS & MONITORING HUB — DUAL-BOARD PIN MAPPING (ESP8266 & ESP32)
+// Shared P01 + P09 Ultrasonic Pins & Active-Project Buzzer Output
 // =============================================================================
 
-// --- I2C BUS (Shared by ADS1115 ADC + MPU6050 IMU) ---
-#define PIN_I2C_SCL             5   // D1 (GPIO5)
-#define PIN_I2C_SDA             4   // D2 (GPIO4)
+#if defined(ESP8266)
+  // --- I2C BUS (Shared by SSD1306 OLED 0x3C + ADS1115 ADC 0x48) ---
+  #define PIN_I2C_SCL             5   // D1 (GPIO5)
+  #define PIN_I2C_SDA             4   // D2 (GPIO4)
 
-// --- PROJECT 01: TERRASCAN X ELITE (Ultrasonic Radar + Azimuth Servo) ---
-#define PIN_RADAR_TRIG         16   // D0 (GPIO16): Trigger pulse output (10us TTL)
-#define PIN_RADAR_ECHO          0   // D3 (GPIO0) : Echo input. MUST use 1k/2k voltage divider from 5V HC-SR04!
-#define PIN_RADAR_SERVO         2   // D4 (GPIO2) : SG90 Azimuth Radar Sweep Servo PWM
+  // --- SHARED ULTRASONIC PINS (Projects 01 TERRASCAN & 09 Water Level) ---
+  // Only the currently connected dashboard triggers ultrasonic & radar servo.
+  #define PIN_US_TRIG            16   // D0 (GPIO16)
+  #define PIN_US_ECHO             0   // D3 (GPIO0 via 1k/2k resistor divider)
+  #define PIN_RADAR_TRIG         PIN_US_TRIG
+  #define PIN_RADAR_ECHO         PIN_US_ECHO
+  #define PIN_RADAR_SERVO         2   // D4 (GPIO2): SG90 Servo PWM (active only in P01)
+  #define PIN_LEVEL_TRIG         PIN_US_TRIG
+  #define PIN_LEVEL_ECHO         PIN_US_ECHO
 
-// --- PROJECT 02: RAINWATCH AI (Rain Grid Sensor & LM393) ---
-// Digital threshold trigger on GPIO; Analog intensity routed via ADS1115 AIN1 or A0
-#define PIN_RAIN_DIGITAL       15   // D8 (GPIO15): Active LOW rain trigger (comparator DO)
-#define ADS_CH_RAIN             1   // ADS1115 AIN1 (or direct A0 in single-ADC mode)
+  // --- ACTIVE-PROJECT ALERT BUZZER (D8 Output LOW at boot, safe ESP8266 boot) ---
+  #define PIN_BUZZER             15   // D8 (GPIO15): Active-HIGH piezo/transistor buzzer
 
-// --- PROJECT 03: TerraIQ (Capacitive Soil Moisture Probe v1.2) ---
-// High-impedance analog output 1.2V - 3.0V (Inverted: Dry ~2.8V, Wet ~1.2V)
-#define ADS_CH_SOIL             3   // ADS1115 AIN3
+  // --- DIGITAL SENSORS (Active-LOW Comparators w/ INPUT_PULLUP) ---
+  #define PIN_RAIN_DIGITAL       14   // D5 (GPIO14): P02 Rain DO (shared safely w/ P10)
+  #define PIN_FLAME_DO           14   // D5 (GPIO14): P10 IR Flame DO (INPUT_PULLUP)
+  #define PIN_DHT_DATA           13   // D7 (GPIO13): P04 DHT22 + 4.7k pull-up
+  #define PIN_ONEWIRE_BUS        12   // D6 (GPIO12): P08 DS18B20 + 4.7k pull-up
+  #define PIN_LDR_ANALOG         A0   // A0 (ADC0): P07 LDR Photoresistor divider
+  #define PIN_VIB_SW420          14   // Legacy alias
 
-// --- PROJECT 04: ATMOS AI (DHT22 / AM2302 Environmental Sensor) ---
-// Precision digital 1-wire communication (Temp: -40 to 80C, Humidity: 0-100%)
-#define PIN_DHT_DATA           13   // D7 (GPIO13) with 4.7k - 10k pull-up to 3.3V
+#elif defined(ESP32)
+  // --- I2C BUS (SSD1306 OLED + ADS1115 ADC) ---
+  #define PIN_I2C_SCL            22   // GPIO22
+  #define PIN_I2C_SDA            21   // GPIO21
 
-// --- PROJECT 05: Smart Air Quality Monitor (MQ-135 Gas Sensor) ---
-// 5V Heater requires external power. AO signal routed via 10k/20k divider or ADS1115
-#define ADS_CH_MQ135            0   // ADS1115 AIN0
+  // --- SHARED ULTRASONIC PINS (Projects 01 TERRASCAN & 09 Water Level) ---
+  #define PIN_US_TRIG            13   // GPIO13
+  #define PIN_US_ECHO            14   // GPIO14 (via 1k/2k divider)
+  #define PIN_RADAR_TRIG         PIN_US_TRIG
+  #define PIN_RADAR_ECHO         PIN_US_ECHO
+  #define PIN_RADAR_SERVO        25   // GPIO25 (50Hz LEDC Servo PWM)
+  #define PIN_LEVEL_TRIG         PIN_US_TRIG
+  #define PIN_LEVEL_ECHO         PIN_US_ECHO
 
-// --- PROJECT 06: Gas Leakage Detector (MQ-2 Flammable Gas Sensor) ---
-// 5V Heater. Sensitive to LPG, Propane, Methane, Hydrogen, Smoke
-#define ADS_CH_MQ2              1   // ADS1115 AIN1 (multiplexed/shared or calibrated)
+  // --- ACTIVE-PROJECT ALERT BUZZER ---
+  #define PIN_BUZZER             15   // GPIO15
 
-// --- PROJECT 07: LDR Light Intensity Monitor (Photoresistor Divider) ---
-// Standard 10k pull-down voltage divider on NodeMCU internal ADC
-#define PIN_LDR_ANALOG         A0   // NodeMCU A0 (ADC0, 0–3.3V range)
+  // --- DIGITAL & ANALOG SENSORS (Dedicated Non-Conflicting ESP32 GPIOs) ---
+  #define PIN_RAIN_DIGITAL       33   // GPIO33: P02 Rain Comparator DO
+  #define PIN_FLAME_DO           27   // GPIO27: P10 IR Flame Comparator DO
+  #define PIN_DHT_DATA            4   // GPIO4 : P04 DHT22 Data
+  #define PIN_ONEWIRE_BUS        26   // GPIO26: P08 DS18B20 1-Wire
+  #define PIN_LDR_ANALOG         34   // GPIO34 (ADC1_CH6 Wi-Fi Safe): P07 LDR
+  #define PIN_VIB_SW420          27   // Legacy alias
+#else
+  #error "Select ESP8266 NodeMCU or ESP32 DevKit in Arduino IDE / CLI"
+#endif
 
-// --- PROJECT 08: Digital Thermometer (DS18B20 OneWire Sensor) ---
-// Dallas 1-Wire protocol with 4.7k pull-up resistor to 3.3V
-#define PIN_ONEWIRE_BUS        12   // D6 (GPIO12)
+#define ADS_CH_MQ135            0   // ADS1115 AIN0 (P05 Air Quality)
+#define ADS_CH_MQ2              1   // ADS1115 AIN1 (P06 Gas Leak / P10 Smoke / P02 Rain)
+#define ADS_CH_RAIN             1   // ADS1115 AIN1
+#define ADS_CH_TDS              2   // ADS1115 AIN2 (P11 TDS Water Quality)
+#define ADS_CH_SOIL             3   // ADS1115 AIN3 (P03 Soil Moisture)
 
-// --- PROJECT 09: Water Level Monitor (HC-SR04 Overhead Ultrasonic) ---
-// Measures empty headspace distance in reservoir/tank.
-#define PIN_LEVEL_TRIG         16   // D0 (GPIO16): Shared Trig bus (triggered sequentially, not concurrently)
-#define PIN_LEVEL_ECHO         15   // D8 (GPIO15): Echo input via 1k/2k level-divider
-
-// --- PROJECT 10: Fire & Smoke Alert (MQ-2 Smoke + IR Optical Flame) ---
-// IR Flame comparator DO on GPIO14 (D5, INPUT_PULLUP, active LOW). MQ-2 on ADS1115 AIN1.
-#define PIN_FLAME_DO           14   // D5 (GPIO14): Active LOW IR Flame DO
-#define PIN_FLOW_PULSE         14   // Legacy alias (D5)
-
-// --- PROJECT 11: TDS Water Quality Monitor (Analog TDS Probe) ---
-// 0–2.3V Analog excitation signal. 0–1000+ PPM dissolved solids.
-#define ADS_CH_TDS              2   // ADS1115 AIN2
-
-// --- PROJECT 12: Digital Notice Board (SSD1306 128x64 I2C OLED Display) ---
-// Shared I2C OLED (0x3C/0x3D on D1 SCL / D2 SDA). Legacy SW-420 pin retained for PCB header compatibility.
-#define PIN_VIB_SW420          15   // Legacy PCB header D8 (GPIO15)
+#define PIN_FLOW_PULSE         PIN_FLAME_DO // Legacy compatibility alias
 
 // =============================================================================
 // ELECTRICAL LEVEL SAFETY RULES:

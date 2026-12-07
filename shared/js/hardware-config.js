@@ -46,15 +46,15 @@ const HardwareConfig = {
       },
       pinout: {
         'A0 (ADC0)': 'Internal ADC — LDR Light Divider (10kΩ pull-down) or MUX input',
-        'D0 (GPIO 16)': 'Ultrasonic Shared Trigger (Projects 01 & 09)',
-        'D1 (GPIO 5)': 'I2C SCL (SSD1306 OLED @ 0x3C for Project 12, ADS1115 @ 0x48)',
-        'D2 (GPIO 4)': 'I2C SDA (SSD1306 OLED @ 0x3C for Project 12, ADS1115 @ 0x48)',
-        'D3 (GPIO 0)': 'Ultrasonic Radar Echo #1 (via 1k/2k voltage divider)',
-        'D4 (GPIO 2)': 'Radar SG90 Servo PWM Output (Project 01)',
-        'D5 (GPIO 14)': 'YF-S201 Flow Sensor Pulse Signal (Hardware Interrupt)',
-        'D6 (GPIO 12)': 'DS18B20 1-Wire Digital Temperature Data',
-        'D7 (GPIO 13)': 'DHT22 Digital Temperature & Humidity Data',
-        'D8 (GPIO 15)': 'Ultrasonic Tank Echo #2 (via 1k/2k voltage divider)'
+        'D0 (GPIO 16)': 'Ultrasonic Shared Trigger (Projects 01 & 09 — exclusive active polling)',
+        'D1 (GPIO 5)': 'I2C SCL (SSD1306 OLED @ 0x3C, ADS1115 @ 0x48)',
+        'D2 (GPIO 4)': 'I2C SDA (SSD1306 OLED @ 0x3C, ADS1115 @ 0x48)',
+        'D3 (GPIO 0)': 'Ultrasonic Shared Echo (Projects 01 & 09 via 1k/2k voltage divider)',
+        'D4 (GPIO 2)': 'Radar SG90 Servo PWM Output (Project 01 only)',
+        'D5 (GPIO 14)': 'Active-LOW Comparator DO (P02 Rain / P10 IR Flame with INPUT_PULLUP)',
+        'D6 (GPIO 12)': 'DS18B20 1-Wire Digital Temperature Data (Project 08)',
+        'D7 (GPIO 13)': 'DHT22 Digital Temperature & Humidity Data (Project 04)',
+        'D8 (GPIO 15)': 'Active-Project Alert Buzzer (Active HIGH — sounds ONLY for connected project)'
       },
       i2cDevices: [
         { address: '0x48', device: 'ADS1115 16-bit 4-ch ADC', channels: { A0: 'MQ-135 Gas', A1: 'MQ-2 Smoke', A2: 'Capacitive Soil', A3: 'Analog TDS' } },

@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Smart Air Quality Monitor — Tech IoT Warriors</title>
+  <title>Project 05 · Smart Air Quality Monitor — Tech IoT Warriors</title>
   <link rel="stylesheet" href="../../shared/css/design-system.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="../../shared/css/premium-stage.css">
 </head>
-<body class="theme-air-quality">
+<body class="theme-air-quality" style="--stage-accent:#059669; --stage-accent-2:#00f59b; --stage-border:rgba(16,185,129,0.28);">
 
-  <!-- Compact Top Navigation -->
+  <!-- Top Navigation -->
   <header class="top-nav">
     <div class="container nav-content">
       <div class="brand">
@@ -20,7 +21,7 @@
         </a>
         <div>
           <div>Project 05 &middot; Smart Air Quality Monitor</div>
-          <div class="brand-subtitle">MQ-135 Gas &amp; Hazardous Vapor Sensor &middot; ESP8266</div>
+          <div class="brand-subtitle">MQ-135 Gas &amp; Hazardous Vapor Sensor &middot; ESP8266 / ESP32</div>
         </div>
       </div>
       <div class="nav-actions">
@@ -40,10 +41,10 @@
         <div id="sensor-health-pill" class="status-pill status-ok">
           <span class="pulse-dot"></span><span>Active</span>
         </div>
-        <button class="btn btn-sm btn-subtle" data-modal-open="hw-setup-modal" title="Wiring & Firmware Guide">
+        <button class="btn btn-sm btn-subtle" data-modal-open="hw-setup-modal" title="Wiring &amp; Firmware Guide">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
           Setup
         </button>
@@ -51,16 +52,22 @@
     </div>
   </header>
 
-  <main class="container" style="display: flex; flex-direction: column; gap: 24px; padding-top: 24px; padding-bottom: 48px;">
+  <main class="container lab-command-layout">
 
-    <!-- Primary Showcase Stage: Aerosol Chamber & Circular Halo Arc Gauge -->
-    <section class="air-stage-card">
+    <!-- LEFT COLUMN: Dark Obsidian Aerosol Stage & Live HUD -->
+    <section class="stage-dark-card">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="stage-live-dot"></span>
+          Aerosol Particulate Chamber &amp; AQI Halo
+        </div>
+        <span class="stage-spec-tag">MQ-135 &middot; 16-BIT ADC / CO2 EQ</span>
+      </div>
 
-      <!-- Physical Chamber & Halo Assembly -->
-      <div class="air-chamber-assembly">
-        <canvas id="air-particles-canvas"></canvas>
-
-        <div class="air-halo-gauge">
+      <!-- Chamber + Halo Gauge Assembly -->
+      <div class="air-chamber-assembly" style="width:100%; min-height:240px; margin-bottom:18px; position:relative; display:flex; align-items:center; justify-content:center;">
+        <canvas id="air-particles-canvas" style="position:absolute; inset:0; width:100%; height:100%;"></canvas>
+        <div class="air-halo-gauge" style="position:relative; z-index:2;">
           <svg class="air-halo-svg" viewBox="0 0 160 160">
             <circle class="halo-track" cx="80" cy="80" r="70"></circle>
             <circle id="aqi-halo-progress" class="halo-progress" cx="80" cy="80" r="70"></circle>
@@ -72,177 +79,158 @@
         </div>
       </div>
 
-      <!-- Editorial Information & Hierarchy -->
-      <div class="air-editorial-panel">
+      <!-- Hero Readout Strip -->
+      <div class="stage-hero-readout">
         <div>
-          <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted);">
-            Real-Time Air Quality Index &bull; Environmental Monitor
-          </span>
-          <div class="air-main-metric">
-            <span id="primary-aqi-value" class="air-large-num">--</span>
-            <span style="font-size: 2.2rem; font-weight: 800; color: var(--text-muted);">AQI</span>
-            <div id="air-tier-badge" class="air-classification-badge tier-good">Good Air Quality</div>
+          <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8; font-weight:700;">Live Air Quality Index</div>
+          <div class="stage-big-metric">
+            <span id="primary-aqi-value" class="stage-big-val">--</span>
+            <span class="stage-big-unit">AQI</span>
           </div>
         </div>
+        <div id="air-tier-badge" class="air-classification-badge tier-good">Good Air Quality</div>
+      </div>
 
-        <!-- Borderless Minimal Telemetry Strip -->
-        <div class="telemetry-strip">
-          <div class="telemetry-item">
-            <span class="telemetry-label">Raw ADC (A0)</span>
-            <span id="stat-raw-adc" class="telemetry-val">--</span>
-          </div>
-          <div class="telemetry-item">
-            <span class="telemetry-label">Est. CO2 eq.</span>
-            <span id="stat-est-co2" class="telemetry-val">412 ppm</span>
-          </div>
-          <div class="telemetry-item">
-            <span class="telemetry-label">Ventilation</span>
-            <span id="stat-ventilation" class="telemetry-val" style="font-size: 1.1rem; color: #059669;">Optimal</span>
-          </div>
-          <div class="telemetry-item">
-            <span class="telemetry-label">Sensor Heater</span>
-            <div id="warmup-status-pill" class="status-pill status-ok" style="margin-top: 2px;">
-              <span class="pulse-dot"></span><span>Preheated & Ready</span>
-            </div>
-          </div>
-          <div class="telemetry-item">
-            <span class="telemetry-label">Signal Validity</span>
-            <div id="reading-validity-pill" class="status-pill status-ok" style="margin-top: 2px;">
-              <span class="pulse-dot"></span><span>Valid</span>
-            </div>
-          </div>
+      <!-- HUD Telemetry Matrix -->
+      <div class="hud-metrics-row">
+        <div class="hud-stat-box">
+          <div class="hud-stat-label">Raw ADC (AIN0)</div>
+          <div id="stat-raw-adc" class="hud-stat-val">--</div>
         </div>
+        <div class="hud-stat-box">
+          <div class="hud-stat-label">Est. CO2 eq.</div>
+          <div id="stat-est-co2" class="hud-stat-val">412 ppm</div>
+        </div>
+        <div class="hud-stat-box">
+          <div class="hud-stat-label">Ventilation</div>
+          <div id="stat-ventilation" class="hud-stat-val" style="color:#6ee7b7;">Optimal</div>
+        </div>
+      </div>
 
-        <!-- Quick Scenario Chips -->
-        <div class="scenario-quick-row">
-          <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-right: 4px;">Preset:</span>
-          <button class="scenario-chip active" onclick="document.getElementById('sim-scenario-select').value='clean'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Clean Air (AQI 30)</button>
-          <button class="scenario-chip" onclick="document.getElementById('sim-scenario-select').value='moderate'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Moderate (AQI 75)</button>
-          <button class="scenario-chip" onclick="document.getElementById('sim-scenario-select').value='unhealthy'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Smog (AQI 145)</button>
-          <button class="scenario-chip" onclick="document.getElementById('sim-scenario-select').value='hazardous'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Hazardous (AQI 280)</button>
-          <button class="scenario-chip" onclick="document.getElementById('sim-scenario-select').value='fault'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Sensor Float</button>
+      <!-- Status / Warmup Banner -->
+      <div class="stage-alert-banner ok">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div id="warmup-status-pill" class="status-pill status-ok"><span class="pulse-dot"></span><span>Preheated &amp; Ready</span></div>
+          <div id="reading-validity-pill" class="status-pill status-ok"><span class="pulse-dot"></span><span>Valid</span></div>
         </div>
+        <span id="diagnostics-msg" style="font-size:0.78rem; font-family:var(--font-mono);">Ready</span>
       </div>
     </section>
 
-    <!-- Real-Time Time Series Trend Card -->
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-          </svg>
-          Air Quality Index Trend &amp; Historical Trajectory
-        </span>
-        <button id="btn-export-csv" class="btn btn-sm">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          Export CSV
-        </button>
-      </div>
-      <div class="chart-container">
-        <canvas id="air-chart"></canvas>
-      </div>
-      <div class="diagnostics-bar" style="margin-top: 14px;">
-        <div>System Status: <span id="diagnostics-msg" style="color: var(--text-main); font-weight: 600;">Ready</span></div>
-        <div>Last Reading: <span id="last-updated-text" style="font-family: var(--font-mono); font-weight: 600;">--:--:--</span></div>
-      </div>
-    </div>
+    <!-- RIGHT COLUMN: Scenarios, Controls, Live Trend Chart & Hardware Link -->
+    <div class="controls-panel">
 
-    <!-- Compact Instrument Control Deck -->
-    <div class="instrument-deck">
-      <!-- Simulation Controls -->
-      <div id="sim-controls-panel" style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; width: 100%;">
-        <div style="flex: 1; min-width: 200px;">
-          <label class="input-label" for="sim-scenario-select">Air Scenario</label>
-          <select id="sim-scenario-select" class="input-field" style="width: 100%; margin-top: 4px;">
-            <option value="clean">Clean Ambient Air (AQI 25–45)</option>
-            <option value="moderate">Moderate Urban Pollution (AQI 65–85)</option>
-            <option value="unhealthy">High Smog / Poor Ventilation (AQI 120–160)</option>
-            <option value="hazardous">Hazardous Gas Contamination (AQI 250+)</option>
-            <option value="fault">Sensor Disconnected / A0 Float</option>
-          </select>
+      <!-- Preset Scenarios & Manual Override -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Air Quality Simulation Deck</span>
+          <span style="font-size:0.74rem; color:var(--text-muted); font-family:var(--font-mono);">Virtual MQ-135</span>
         </div>
 
-        <div style="flex: 2; min-width: 240px;">
-          <div class="slider-header" style="margin-bottom: 4px;">
-            <span class="input-label">Manual AQI Override</span>
-            <span id="slider-val-label" style="font-family: var(--font-mono); font-weight: 700;">AQI 32</span>
+        <div id="sim-controls-panel">
+          <div class="scenario-grid">
+            <button type="button" class="scenario-chip active" onclick="document.getElementById('sim-scenario-select').value='clean'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Clean Air (30)</button>
+            <button type="button" class="scenario-chip" onclick="document.getElementById('sim-scenario-select').value='moderate'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Moderate (75)</button>
+            <button type="button" class="scenario-chip" onclick="document.getElementById('sim-scenario-select').value='unhealthy'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Smog Alert (145)</button>
+            <button type="button" class="scenario-chip" onclick="document.getElementById('sim-scenario-select').value='hazardous'; document.getElementById('sim-scenario-select').dispatchEvent(new Event('change'));">Hazardous (280+)</button>
           </div>
-          <input type="range" id="aqi-override-slider" class="range-input" min="10" max="350" step="5" value="32">
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <label class="input-label" for="sim-scenario-select">Scenario Profile</label>
+              <select id="sim-scenario-select" class="input-field" style="width:100%; margin-top:4px;">
+                <option value="clean">Clean Ambient Air (25–45)</option>
+                <option value="moderate">Moderate Urban (65–85)</option>
+                <option value="unhealthy">High Smog (120–160)</option>
+                <option value="hazardous">Hazardous Gas (250+)</option>
+                <option value="fault">Sensor Float / Fault</option>
+              </select>
+            </div>
+            <div>
+              <label class="input-label" for="sim-speed-select">Update Speed</label>
+              <select id="sim-speed-select" class="input-field" style="width:100%; margin-top:4px;">
+                <option value="0.5">0.5x Slow</option>
+                <option value="1.0" selected>1.0x Real-time</option>
+                <option value="2.0">2.0x Fast</option>
+                <option value="5.0">5.0x Turbo</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <div class="slider-header" style="margin-bottom:4px;">
+              <span class="input-label">Manual AQI Override</span>
+              <span id="slider-val-label" style="font-family:var(--font-mono); font-weight:700; font-size:0.82rem;">AQI 32</span>
+            </div>
+            <input type="range" id="aqi-override-slider" class="range-input" min="10" max="350" step="5" value="32" style="width:100%;">
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button id="btn-sim-start" class="btn btn-sm btn-primary" style="flex:1;">Resume</button>
+            <button id="btn-sim-pause" class="btn btn-sm" style="flex:1;">Pause</button>
+            <button id="btn-sim-reset" class="btn btn-sm btn-subtle">Reset</button>
+          </div>
         </div>
 
-        <div style="min-width: 130px;">
-          <label class="input-label" for="sim-speed-select">Simulation Speed</label>
-          <select id="sim-speed-select" class="input-field" style="width: 100%; margin-top: 4px;">
-            <option value="0.5">0.5x Slow</option>
-            <option value="1.0" selected>1.0x Real-time</option>
-            <option value="2.0">2.0x Fast</option>
-            <option value="5.0">5.0x Turbo</option>
-          </select>
-        </div>
-
-        <div style="display: flex; gap: 8px; align-self: flex-end; padding-bottom: 2px;">
-          <button id="btn-sim-start" class="btn btn-sm btn-primary">Resume</button>
-          <button id="btn-sim-pause" class="btn btn-sm">Pause</button>
-          <button id="btn-sim-reset" class="btn btn-sm btn-subtle">Reset</button>
+        <!-- Hardware Connection Panel -->
+        <div id="hw-controls-panel" style="display:none; flex-direction:column; gap:12px;">
+          <div>
+            <label class="input-label" for="hw-device-ip">ESP8266 / ESP32 Device IP (Device A)</label>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              <input type="text" id="hw-device-ip" class="input-field" value="http://192.168.4.1" placeholder="192.168.x.x" style="flex:1;">
+              <button id="btn-connect-hw" class="btn btn-sm btn-primary">Connect</button>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-test-hw" class="btn btn-sm" style="flex:1;">Test Link</button>
+            <button id="btn-disconnect-hw" class="btn btn-sm btn-subtle" style="flex:1;">Disconnect</button>
+          </div>
+          <div id="hw-test-result" style="font-size:0.78rem; font-family:var(--font-mono); color:var(--text-muted);">
+            Awaiting ESP device connection.
+          </div>
         </div>
       </div>
 
-      <!-- Hardware Controls Panel -->
-      <div id="hw-controls-panel" style="display: none; width: 100%; flex-wrap: wrap; align-items: center; gap: 16px;">
-        <div style="flex: 1; min-width: 240px;">
-          <label class="input-label" for="hw-device-ip">ESP8266 Device IP</label>
-          <input type="text" id="hw-device-ip" class="input-field" value="http://192.168.4.1" placeholder="http://192.168.4.1" style="width: 100%; margin-top: 4px;">
+      <!-- Live Telemetry Trend Chart -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>AQI Trajectory</span>
+          <button id="btn-export-csv" class="btn btn-sm btn-subtle">Export CSV</button>
         </div>
-        <div style="display: flex; gap: 8px; align-self: flex-end;">
-          <button id="btn-test-hw" class="btn btn-sm">Test Link</button>
-          <button id="btn-connect-hw" class="btn btn-sm btn-primary">Connect</button>
-          <button id="btn-disconnect-hw" class="btn btn-sm btn-subtle">Disconnect</button>
+        <div class="chart-container" style="height:200px;">
+          <canvas id="air-chart"></canvas>
         </div>
-        <div id="hw-test-result" style="width: 100%; font-size: 0.8rem; font-family: var(--font-mono); color: var(--text-muted);">
-          Awaiting connection test.
+        <div style="display:flex; justify-content:space-between; margin-top:10px; font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);">
+          <span>Last Reading:</span>
+          <span id="last-updated-text">--:--:--</span>
         </div>
       </div>
     </div>
-
   </main>
 
   <!-- Hardware Setup Modal -->
   <div class="modal-overlay" id="hw-setup-modal">
     <div class="modal-container">
       <div class="modal-header">
-        <h3 class="card-title">MQ-135 &amp; ESP8266 Hardware Setup</h3>
+        <h3 class="card-title">MQ-135 Hardware Setup (ESP8266 &amp; ESP32)</h3>
         <button class="btn btn-sm btn-subtle" data-modal-close>&times;</button>
       </div>
-      <div style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6;">
-        <h4 style="color: var(--text-main); margin-bottom: 8px;">1. Wiring Connections:</h4>
-        <ul style="margin-left: 20px; margin-bottom: 14px;">
-          <li><strong>VCC:</strong> Connect to 5V power supply (MQ-135 internal heater requires ~150mA at 5V).</li>
-          <li><strong>GND:</strong> Connect to common ground with ESP8266.</li>
-          <li><strong>AOUT (Analog):</strong> Connect to ESP8266 A0 pin through a resistor divider if module outputs 0–5V.</li>
-          <li><strong>DOUT (Digital):</strong> Connect to any GPIO if using hardware comparator alarm.</li>
+      <div style="font-size:0.9rem; color:var(--text-secondary); line-height:1.6;">
+        <ul style="margin-left:20px; margin-bottom:12px;">
+          <li><strong>MQ-135 VCC / GND:</strong> External 5V (heater draws ~150mA) + Common GND.</li>
+          <li><strong>Analog AO:</strong> ADS1115 AIN0 (I&sup2;C SDA/SCL) or ESP8266 A0 / ESP32 GPIO34.</li>
+          <li><strong>Active Buzzer:</strong> NodeMCU D8 (GPIO15) / ESP32 GPIO15 — sounds ONLY while Project 05 is connected and AQI &ge; 150.</li>
         </ul>
-        <h4 style="color: var(--text-main); margin-bottom: 8px;">2. Firmware Upload:</h4>
-        <ol style="margin-left: 20px; margin-bottom: 14px;">
-          <li>Open <code>firmware/air_quality_monitor.ino</code> in Arduino IDE.</li>
-          <li>Set your Wi-Fi credentials in the sketch.</li>
-          <li>Allow initial burn-in period for the MQ-135 sensing element to stabilize.</li>
-          <li>Upload to ESP8266 and open Serial Monitor at 115200 baud.</li>
-        </ol>
       </div>
     </div>
   </div>
 
-  <!-- Scripts -->
   <script src="../../shared/js/utilities.js"></script>
   <script src="../../shared/js/chart-utils.js"></script>
   <script src="../../shared/js/simulation-utils.js"></script>
   <script src="../../shared/js/networking.js"></script>
   <script src="../../shared/js/common-ui.js"></script>
+  <script src="../../shared/js/buzzer-ui.js"></script>
   <script src="config/config.js"></script>
   <script src="js/simulation.js"></script>
   <script src="js/hardware.js"></script>

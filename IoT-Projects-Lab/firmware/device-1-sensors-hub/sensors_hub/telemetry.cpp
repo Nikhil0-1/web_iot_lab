@@ -6,6 +6,8 @@ extern int g_dev1NoticeSpeed;
 extern int g_dev1NoticeFont;
 extern String g_dev1NoticeAlign;
 extern int g_dev1SmokeThreshold;
+extern bool g_dev1BuzzerActive;
+extern bool g_dev1BuzzerMuted;
 
 TelemetryManager telemetryManager;
 
@@ -142,8 +144,10 @@ void TelemetryManager::serializeAll(JsonObject& root) const {
 }
 
 void TelemetryManager::serializeProject(int pNum, JsonObject& root) const {
-  root["deviceId"]  = DEVICE_ID;
-  root["timestamp"] = data.timestampMs;
+  root["deviceId"]     = DEVICE_ID;
+  root["timestamp"]    = data.timestampMs;
+  root["buzzerActive"] = g_dev1BuzzerActive;
+  root["buzzerMuted"]  = g_dev1BuzzerMuted;
 
   switch (pNum) {
     case 1:

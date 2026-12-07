@@ -355,5 +355,12 @@ class GasLeakageApp {
 document.addEventListener('DOMContentLoaded', () => {
   const app = new GasLeakageApp();
   app.init();
+  if (window.HardwareBuzzerUI) HardwareBuzzerUI.attach({ getHardwareFn: () => app.hardware, projectNumber: 6 });
+  document.querySelectorAll('.scenario-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.scenario-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
   window.gasLeakageApp = app;
 });

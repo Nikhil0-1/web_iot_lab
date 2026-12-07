@@ -256,5 +256,43 @@ class TdsApp {
 document.addEventListener('DOMContentLoaded', () => {
   const app = new TdsApp();
   app.init();
+  if (window.HardwareBuzzerUI) HardwareBuzzerUI.attach({ getHardwareFn: () => app.hardware, projectNumber: 11 });
+  document.querySelectorAll('.scenario-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.scenario-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
+  // Animated Dissolved Ion Micro-Particles in Conductivity Stage
+  const ionCanvas = document.getElementById('tds-ion-canvas');
+  if (ionCanvas) {
+    const ctx = ionCanvas.getContext('2d');
+    const ions = Array.from({ length: 48 }, () => ({
+      x: Math.random(), y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.0025, vy: (Math.random() - 0.5) * 0.0025,
+      r: 1.2 + Math.random() * 2.2
+    }));
+    const drawIons = () => {
+      const w = ionCanvas.width = ionCanvas.parentElement ? ionCanvas.parentElement.clientWidth : 460;
+      const h = ionCanvas.height = ionCanvas.parentElement ? ionCanvas.parentElement.clientHeight : 245;
+      ctx.clearRect(0, 0, w, h);
+      const ppm = parseFloat(document.getElementById('primary-tds-value')?.textContent) || 180;
+      const activeCount = Math.min(ions.length, Math.max(8, Math.round(ppm / 18)));
+      const col = ppm > 500 ? 'rgba(244, 63, 94, 0.55)' : (ppm > 300 ? 'rgba(251, 191, 36, 0.55)' : 'rgba(34, 211, 238, 0.55)');
+      const spd = 0.6 + Math.min(2.5, ppm / 350);
+      for (let i = 0; i < activeCount; i++) {
+        const p = ions[i];
+        p.x = (p.x + p.vx * spd + 1) % 1;
+        p.y = (p.y + p.vy * spd + 1) % 1;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(drawIons);
+    };
+    requestAnimationFrame(drawIons);
+  }
   window.tdsApp = app;
 });

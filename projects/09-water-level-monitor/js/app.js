@@ -254,5 +254,37 @@ class WaterLevelApp {
 document.addEventListener('DOMContentLoaded', () => {
   const app = new WaterLevelApp();
   app.init();
+  if (window.HardwareBuzzerUI) HardwareBuzzerUI.attach({ getHardwareFn: () => app.hardware, projectNumber: 9 });
+  document.querySelectorAll('.scenario-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.scenario-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
+  // Animated Ultrasonic Echo Pulse Waves behind Reservoir Tank
+  const sonarCanvas = document.getElementById('sonar-tank-canvas');
+  if (sonarCanvas) {
+    const ctx = sonarCanvas.getContext('2d');
+    let pingT = 0;
+    const drawSonar = () => {
+      const w = sonarCanvas.width = sonarCanvas.parentElement ? sonarCanvas.parentElement.clientWidth : 460;
+      const h = sonarCanvas.height = sonarCanvas.parentElement ? sonarCanvas.parentElement.clientHeight : 260;
+      ctx.clearRect(0, 0, w, h);
+      pingT = (pingT + 0.025) % 1;
+      const cx = w / 2;
+      for (let i = 0; i < 3; i++) {
+        const p = (pingT + i / 3) % 1;
+        const r = 18 + p * 95;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - p) * 0.45})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(cx, 38, r, 0.22 * Math.PI, 0.78 * Math.PI);
+        ctx.stroke();
+      }
+      requestAnimationFrame(drawSonar);
+    };
+    requestAnimationFrame(drawSonar);
+  }
   window.waterLevelApp = app;
 });
